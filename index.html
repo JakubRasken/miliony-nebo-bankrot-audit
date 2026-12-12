@@ -4,20 +4,28 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Miliony nebo Bankrot — Audit 180 dní</title>
-  <meta name="description" content="Dramaturgické vyhodnocení 208 příspěvků (71 klipů) z Reels, TikToku a YouTube Shorts za posledních 180 dní." />
+  <meta name="description" content="Dramaturgický audit 208 příspěvků (71 klipů) na Reels, TikToku a YouTube Shorts s audiovizuálními ukázkami, kontrolorem klipu a checklistem." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <main class="page">
 
-    <!-- HERO (žádný komplexní header ani eyebrow) -->
+    <!-- HERO: čistá tmavá identita z jm.pdf, bez komplexní hlavičky a bez eyebrow štítků -->
     <section class="hero reveal">
-      <h1>Miliony nebo Bankrot</h1>
+      <div class="brand-lockup" aria-label="Miliony nebo Bankrot">
+        <svg class="brand-mark" viewBox="0 0 100 100" width="44" height="44" aria-hidden="true">
+          <rect width="100" height="100" rx="20" fill="#B9F10A" />
+          <path d="M18 20 L50 52 L82 20 L82 66 L68 80 L68 54 L50 72 L32 54 L32 80 L18 66 Z" fill="#151813" />
+        </svg>
+        <span class="brand-wordmark">MILIONY NEBO BANKROT</span>
+      </div>
+
+      <h1>Co fungovalo za posledních 180 dní — a jak to opakovat</h1>
       <p class="lead">
-        Co za posledních 180 dní fungovalo a co pálilo čas na Reels, TikToku a YouTube Shorts — a jak vítězný výsledek opakovat každý týden.
+        Vyhodnocení všech 208 krátkých videí (71 unikátních klipů) z Reels, TikToku a YouTube Shorts. Reálné ukázky k přehrání, jasná data a nástroj na kontrolu dalších klipů.
       </p>
 
       <div class="kpi-grid">
@@ -59,7 +67,7 @@
         <div>
           <h2>Jedno pravidlo rozhoduje o všem</h2>
           <p class="sub">
-            Každý ze 71 klipů jsme obodovali podle 4 věcí: silné téma, čistý start bez vaty, konkrétní číslo nebo česká kotva a ostrý konec.
+            Každý ze 71 klipů jsme obodovali podle 4 složek: silné téma, čistý start bez vaty, konkrétní číslo či česká kotva a ostrý konec.
           </p>
         </div>
         <div class="segmented" data-group="formula" role="tablist" aria-label="Výběr platformy">
@@ -70,24 +78,24 @@
         </div>
       </div>
 
-      <div class="card formula-card">
+      <div class="card">
         <div class="formula-bars" id="formulaBars"></div>
         <div class="formula-footnote" id="formulaFootnote"></div>
       </div>
 
       <div class="pillars-inline">
-        <div><strong>1. Silný archetyp</strong><span>Ekonomický paradox, české dilema nebo silný příběh — ne interní vtípky.</span></div>
+        <div><strong>1. Silné téma</strong><span>Ekonomický paradox, české dilema nebo silný příběh — ne interní vtípky.</span></div>
         <div><strong>2. Přímý start 0–3 s</strong><span>Žádné „Ale… / Proto… / Mimochodem…“. Hned číslo, otázka nebo akce.</span></div>
         <div><strong>3. Číslo či česká kotva</strong><span>Kč, %, roky práce, Praha, Plzeň, Lidl, Strnad. Samotné číslo v 0–3 s zvedá IG 7,3×.</span></div>
         <div><strong>4. Pointa nebo střet</strong><span>Nečekaný twist (sdílení) nebo polarizační otázka (komentáře). Nikdy useknutí.</span></div>
       </div>
     </section>
 
-    <!-- 2. CO DĚLAT VS CO NEDĚLAT -->
+    <!-- 2. AUDIOVIZUÁLNÍ PŘÍKLADY: CO DĚLAT VS. CO NEDĚLAT -->
     <section class="section reveal" id="priklady">
-      <h2>Co dělat a co už nikdy nedělat</h2>
+      <h2>Audiovizuální příklady: co dělat vs. co nedělat</h2>
       <p class="sub">
-        Pět přímých srovnání z vašeho vlastního archivu. Stejné studio, stejní moderátoři — rozdíl 10× až 70× v dosahu.
+        Pusť si přímo na stránce pět reálných dvojic z vašeho archivu. Kliknutím na časovou značku pod videem skočíš rovnou na klíčový moment.
       </p>
 
       <div class="versus-list" id="versusList"></div>
@@ -105,14 +113,14 @@
           <div class="card-title">Měsíční medián IG vs. podíl slabých klipů</div>
           <div class="month-chart-wrap" id="monthChart"></div>
           <div class="chart-key">
-            <span><i class="dot dot-green"></i>Medián IG Reels (zhlédnutí)</span>
+            <span><i class="dot dot-lime"></i>Medián IG Reels (zhlédnutí)</span>
             <span><i class="dot dot-red"></i>Podíl slabých klipů (banter / obecná fakta)</span>
           </div>
         </div>
 
         <div class="card">
           <div class="card-title">Proč škodí povinná kvóta 4 klipů z epizody</div>
-          <p class="mini-note">1. klip epizody bývá váš nejsilnější moment. U 3. a 4. klipu už střihač doluje výplň, která ředí profil.</p>
+          <p class="mini-note">1. klip epizody bývá nejsilnější moment. U 3. a 4. klipu už střihač doluje výplň, která ředí profil.</p>
           <div class="order-bars" id="orderBars"></div>
           <div class="callout-line">
             Místo povinných 4 klipů raději <strong>2 špičkové z nové epizody</strong> + 1 silný re-edit z archivu.
@@ -121,7 +129,7 @@
       </div>
     </section>
 
-    <!-- 4. 6 ARCHETYPŮ + BRZDY NA TIKTOKU -->
+    <!-- 4. 6 ARCHETYPŮ -->
     <section class="section reveal" id="archetypy">
       <div class="section-top">
         <div>
@@ -143,59 +151,63 @@
       </div>
     </section>
 
-    <!-- 5. DVOJÍ BRZDA NA TIKTOKU -->
-    <section class="section reveal" id="tiktok-brzda">
-      <h2>Dvě technické chyby, které vás stály statisíce na TikToku</h2>
+    <!-- 5. REÁLNÉ VIZUÁLNÍ DŮKAZY: TIKTOK BRZDA & OBRAZOVÉ ŘEMESLO -->
+    <section class="section reveal" id="vizualni-dukazy">
+      <h2>Co v obraze brzdí dosah (reálné snímky z videí)</h2>
       <p class="sub">
-        TikTok nečte jen popisek — automaticky skenuje text vypálený v obraze i mluvené slovo a trestá posílání diváků na YouTube.
+        TikTok nečte jen popisek — skenuje text vypálený v obraze i mluvené slovo a trestá odkazování na YouTube. A vizuál ve studiu dělá obrovský rozdíl v čitelnosti.
       </p>
 
       <div class="split-2">
         <div class="card">
-          <div class="card-title">1. Cenzura popisku nestačí (25× pád dosahu)</div>
-          <p class="mini-note">V popisku jste dali ❄️ nebo „Bahno“, ale v obraze a na konci videa zůstalo <strong>KOKAIN</strong> a <strong>KRATOM</strong>.</p>
-          <div class="tt-drop-list" id="ttDropList"></div>
+          <div class="card-title">TikTok: 25× pád kvůli OCR a YouTube end-cardu</div>
+          <p class="mini-note">V popisku jste skryli slovo za ❄️ nebo „Bahno“, ale v obraze zůstalo <strong>KOKAIN</strong>, <strong>KRATOM</strong> a rozmazaná karta <strong>Celý díl na YouTube</strong> (ta sama srazila čistý TikTok medián z 26 500 na 12 600).</p>
+          <div class="evidence-pair">
+            <figure class="ev-frame ev-bad">
+              <img src="media/ev_tt_ocr.jpg" alt="Skutečný snímek z TikToku #41 s vypáleným slovem KOKAIN" loading="lazy" />
+              <figcaption>Skutečný render nahraný na TikTok (#41): vypálený <strong>KOKAIN</strong> → 1 899 views (na IG 134 tis.)</figcaption>
+            </figure>
+            <figure class="ev-frame ev-bad">
+              <img src="media/ev_tt_endcard.jpg" alt="Skutečný rozmazaný YouTube end-card na konci TikToku #41" loading="lazy" />
+              <figcaption>Konec téhož TikToku: <strong>Celý díl na YouTube</strong> + <strong>KOKAINOVÁ REPUBLIKA</strong> zabíjí smyčku i dosah</figcaption>
+            </figure>
+          </div>
+          <div class="tt-drop-list compact" id="ttDropList"></div>
         </div>
 
         <div class="card">
-          <div class="card-title">2. Rozmazaný YouTube end-card zabíjí smyčku</div>
-          <p class="mini-note">Od klipu #19 má 50 klipů na konci statickou kartu <em>„Celý díl na YouTube“</em>. Na čistém TikToku srazila medián více než na polovinu.</p>
+          <div class="card-title">Obraz ve studiu: rekvizita vs. potištěné tričko</div>
+          <p class="mini-note">Všechny 3 konverzační klipy s fyzickou rekvizitou/fotkou (#33, #31, #70) výrazně porazily čisté mluvící hlavy. Naopak černý potisk na bílém tričku se slévá s titulky.</p>
+          <div class="evidence-pair">
+            <figure class="ev-frame ev-good">
+              <img src="media/ev_pip_good.jpg" alt="Snímek z klipu #33 s fyzickými fotkami a PiP kartou" loading="lazy" />
+              <figcaption><strong>✓ Dělat (#33):</strong> Vytištěné fotky + PiP karta a čistá košile → <strong>122 tis. IG</strong> (2 852 lajků)</figcaption>
+            </figure>
+            <figure class="ev-frame ev-bad">
+              <img src="media/ev_shirt_bad.jpg" alt="Snímek z klipu #50 s potištěným tričkem pod titulky" loading="lazy" />
+              <figcaption><strong>✕ Nedělat (#50):</strong> Potištěné tričko přímo za titulky + zmenšený stísněný banner → vizuální šum</figcaption>
+            </figure>
+          </div>
 
           <div class="endcard-compare">
             <div class="ec-row">
-              <div class="ec-meta"><span>Bez YouTube end-cardu</span><strong>26 500</strong></div>
-              <div class="bar-track"><div class="bar-fill fill-green" data-width="100%"></div></div>
-              <div class="ec-sub">Podíl sdílení: 0,10 % · čerstvý důkaz: klip #68 bez karty = 1 483 sdílení</div>
+              <div class="ec-meta"><span>TikTok bez YT end-cardu</span><strong>26 500</strong></div>
+              <div class="bar-track"><div class="bar-fill fill-lime" data-width="100%"></div></div>
             </div>
             <div class="ec-row">
-              <div class="ec-meta"><span>S YouTube end-cardem</span><strong>12 600</strong></div>
+              <div class="ec-meta"><span>TikTok s YT end-cardem</span><strong>12 600</strong></div>
               <div class="bar-track"><div class="bar-fill fill-red" data-width="47.5%"></div></div>
-              <div class="ec-sub">Podíl sdílení: 0,05 % · divák swipne v momentě rozmazání obrazu</div>
-            </div>
-          </div>
-
-          <div class="phone-fix">
-            <div class="mini-screen screen-bad">
-              <div class="ms-banner">KOKAIN ZA 55 KČ</div>
-              <div class="ms-blur">Celý díl na YouTube</div>
-              <span>TikTok: 1,9 tis.</span>
-            </div>
-            <div class="arrow-right" aria-hidden="true">→</div>
-            <div class="mini-screen screen-good">
-              <div class="ms-banner good">BÍLÝ PRÁŠEK ❄️ ZA 55 KČ</div>
-              <div class="ms-cut">Ostrý střih po pointě</div>
-              <span>TT-safe verze</span>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 6. PLATFORMA PO PLATFORMĚ + PRO MARTINA VE STUDIU -->
+    <!-- 6. 1 KLIP -> 3 NATIVNÍ EXPORTY -->
     <section class="section reveal" id="platformy">
       <h2>1 klip → 3 nativní exporty (+5 minut práce)</h2>
       <p class="sub">
-        Korelace stejného videa mezi sítěmi je jen 0,49–0,57. Každá platforma odměňuje jinou úpravu.
+        Korelace stejného videa napříč sítěmi je jen 0,49–0,57. Každá platforma odměňuje jinou úpravu i publikum.
       </p>
 
       <div class="platform-cards">
@@ -203,8 +215,8 @@
           <div class="p-head"><i class="dot dot-ig"></i><h3>Instagram Reels</h3></div>
           <ul>
             <li><strong>Publikum:</strong> 28–48 let, podnikatelé a rodiče.</li>
-            <li><strong>Co vyhrává:</strong> Ekonomické paradoxy (92 tis.), česká & rodičovská dilemata (63 tis.), fyzické fotky/rekvizity (#33).</li>
-            <li><strong>Technika:</strong> 20–35 s, klidné 2–4 střihy, velký 2řádkový banner, bez YT blur karty.</li>
+            <li><strong>Co vyhrává:</strong> Ekonomické paradoxy (92 tis.), česká & rodičovská dilemata (63 tis.), fotky/rekvizity (#33).</li>
+            <li><strong>Technika:</strong> 20–35 s, klidné 2–4 střihy, čitelný 2řádkový banner, bez rozmazané YT karty.</li>
             <li><strong>Spouštěč:</strong> Připnutý komentář s otázkou do 5 min (komentáře korelují +0,45).</li>
           </ul>
         </article>
@@ -214,8 +226,8 @@
           <ul>
             <li><strong>Publikum:</strong> 18–35 let, sdílení kámošům a uložení.</li>
             <li><strong>Co vyhrává:</strong> Ekonomika v číslech, zdraví/vztahy (31 tis.), ostrý roast (#08, #68) a silný příběh (#53).</li>
-            <li><strong>Technika:</strong> 20–35 s (pod 17 s umírá), <strong>nulová zmínka YouTube</strong>, čistý banner bez slov kokain/kratom/sex.</li>
-            <li><strong>Spouštěč:</strong> Komentáře (+0,61) a sdílení (+0,58) — klip musí někdo chtít přeposlat.</li>
+            <li><strong>Technika:</strong> 20–35 s (pod 17 s padá), <strong>nulová zmínka YouTube</strong>, TT-safe banner bez slov kokain/kratom/sex.</li>
+            <li><strong>Spouštěč:</strong> Komentáře (+0,61) a sdílení (+0,58) — video musí někdo chtít přeposlat.</li>
           </ul>
         </article>
 
@@ -231,53 +243,103 @@
       </div>
     </section>
 
-    <!-- 7. PRO MARTINA VE STUDIU + INTERAKTIVNÍ SCORECARD -->
-    <section class="section reveal" id="studio">
-      <h2>Jak to opakovat: 5 návyků ve studiu a filtr pro střihače</h2>
+    <!-- 7. ŽIVÝ NÁSTROJ: KONTROLOR KLIPU (4 BODY + CENZURA) -->
+    <section class="section reveal" id="kontrolor">
+      <h2>Kontrolor klipu: hoď sem přepis a ověř 4 body</h2>
       <p class="sub">
-        Pět drobných úprav při natáčení a jednoduchý test, kterým by měl projít každý klip předtím, než půjde ven.
+        Vlož návrh banneru a přepis chystaného klipu (nebo vyzkoušej jeden z reálných klipů níže). Nástroj okamžitě zkontroluje všechny 4 složky formule, odhadne stopáž a odhalí rizika pro TikTok i YouTube.
       </p>
 
-      <div class="split-2">
-        <div class="card">
-          <div class="card-title">Pro Martina a Čeňka u stolu</div>
-          <ol class="habits">
-            <li><strong>Český převod:</strong> Každé velké číslo hned převést na průměrný plat, Plzeň, panelák nebo roky práce (#40, #43).</li>
-            <li><strong>Druhá osoba:</strong> 2× za díl přepnout na <em>„Máš… / Představ si… / Šel bys…“</em> (#26, #46, #58).</li>
-            <li><strong>Oponovat místo přikyvovat:</strong> Když jeden řekne tezi, druhý ji zpochybní, vyhecuje nebo shodí suchým roastem (#08, #40).</li>
-            <li><strong>Jedna rekvizita nebo fotka:</strong> Vytištěné srovnání či produkt v ruce vyhrály vždy nad čistou mluvící hlavou (#33, #31, #70).</li>
-            <li><strong>Jednobarevné oblečení & 0,5s pauza:</strong> Žádný velký potisk na hrudi pod titulky (jako u #43–#53) a krátká pauza po pointě.</li>
-          </ol>
+      <div class="card analyzer-card">
+        <div class="preset-bar">
+          <span>Vyzkoušet na vzorku:</span>
+          <button class="preset-btn" data-preset="hit40">#40 Kokain (4/4 + TT pozor)</button>
+          <button class="preset-btn" data-preset="hit26">#26 100M / 70 let (4/4 čistý)</button>
+          <button class="preset-btn" data-preset="bad42">#42 Banány (slabý rozběh)</button>
+          <button class="preset-btn" data-preset="bad66">#66 Ping Pong (0/4 STOP)</button>
+          <button class="preset-btn ghost" data-preset="clear">Vyčistit</button>
         </div>
 
-        <div class="card scorecard-card">
-          <div class="card-title">Interaktivní filtr klipu (vyzkoušej si na dalším nápadu)</div>
-          <div class="score-inputs" id="scoreInputs"></div>
+        <div class="analyzer-grid">
+          <div class="analyzer-inputs">
+            <label class="field-label" for="anBanner">Bílý banner v obraze (0–3 s)</label>
+            <input type="text" id="anBanner" placeholder="Např. MÁŠ 100 MILIONŮ. ALE JE TI 70. 🤯" />
 
-          <div class="score-result" id="scoreResult">
-            <div class="score-ring-wrap">
-              <svg class="score-ring" viewBox="0 0 80 80">
-                <circle class="ring-bg" cx="40" cy="40" r="34" />
-                <circle class="ring-fg" id="ringFg" cx="40" cy="40" r="34" />
-              </svg>
-              <div class="score-num" id="scoreNum">8/10</div>
+            <label class="field-label" for="anText">Přepis nebo text klipu (co zazní v audiu)</label>
+            <textarea id="anText" rows="6" placeholder="Vlož doslovný přepis nebo nápad na klip…"></textarea>
+
+            <div class="an-options">
+              <label class="toggle-chip">
+                <input type="checkbox" id="anProp" />
+                <span>Má fyzickou rekvizitu / fotku / PiP</span>
+              </label>
+              <label class="toggle-chip">
+                <input type="checkbox" id="anEndcard" />
+                <span>Obsahuje YouTube end-card</span>
+              </label>
             </div>
-            <div class="score-text">
-              <strong id="scoreVerdict">Publikovat na všech 3 sítích</strong>
-              <span id="scoreHint">Odpovídá 4/4 klipům (historický medián 50–68 tis. na IG/TT).</span>
+          </div>
+
+          <div class="analyzer-output">
+            <div class="an-verdict" id="anVerdictBox">
+              <div class="an-score-pill" id="anScorePill">0 / 4</div>
+              <div class="an-verdict-text">
+                <strong id="anVerdictTitle">Vlož text klipu ke kontrole</strong>
+                <span id="anVerdictSub">Zobrazí se skóre 0/4 až 4/4, odhad délky a varování pro TikTok/YT.</span>
+              </div>
             </div>
+
+            <div class="an-checks" id="anChecks"></div>
+            <div class="an-alerts" id="anAlerts"></div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 8. VŠECH 71 KLIPŮ (KOMPAKTNÍ PROHLÍŽEČ) -->
+    <!-- 8. FUNKČNÍ CHECKLIST + 5 NÁVYKŮ PRO MARTINA VE STUDIU -->
+    <section class="section reveal" id="checklist">
+      <h2>Funkční checklist před vydáním + 5 návyků ve studiu</h2>
+      <p class="sub">
+        Odškrtávací seznam se ukládá v prohlížeči — ideální pro střihače těsně před exportem každého klipu.
+      </p>
+
+      <div class="split-2">
+        <div class="card">
+          <div class="cl-head">
+            <div class="card-title" style="margin:0">Předpublikační checklist</div>
+            <div class="cl-actions">
+              <span class="cl-counter" id="clCounter">0 / 10</span>
+              <button class="cl-reset" id="clReset" type="button">Reset</button>
+            </div>
+          </div>
+          <div class="bar-track cl-track"><div class="bar-fill fill-lime" id="clProgress"></div></div>
+          <div class="checklist-items" id="checklistItems"></div>
+        </div>
+
+        <div class="card studio-card">
+          <div class="card-title">5 návyků pro Martina a Čeňka ve studiu</div>
+          <ol class="habits">
+            <li><strong>Český převod:</strong> Každé velké číslo hned převést na průměrný plat (52 tis.), Plzeň, panelák nebo roky práce (#40, #43).</li>
+            <li><strong>Druhá osoba:</strong> 2× za díl přepnout na <em>„Máš… / Představ si… / Šel bys…“</em> (#26, #46, #58).</li>
+            <li><strong>Oponovat místo přikyvovat:</strong> Když jeden řekne tezi, druhý ji zpochybní, vyhecuje nebo shodí suchým roastem (#08, #40).</li>
+            <li><strong>Jedna rekvizita nebo fotka:</strong> Vytištěné srovnání či produkt v ruce vyhrály vždy nad čistou mluvící hlavou (#33, #31, #70).</li>
+            <li><strong>Jednobarevné tričko & 0,5s pauza:</strong> Žádný potisk na hrudi pod titulky (jako u #43–#53) a krátká pauza po pointě.</li>
+          </ol>
+
+          <div class="callout-line">
+            <strong>Rychlá výhra hned tento týden:</strong> Pře-exportujte 4 IG hity (<code>#40</code>, <code>#41</code>, <code>#49</code>, <code>#69</code>) v TikTok-safe verzi bez zakázaných slov v obraze a bez YT karty — a vystřihněte ekonomické momenty z listopadových megahitů <em>Polsko (141 tis.)</em> a <em>6 podnikání (114 tis.)</em>.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. VŠECH 71 KLIPŮ -->
     <section class="section reveal" id="databaze">
       <div class="section-top">
         <div>
           <h2>Všech 71 klipů z posledních 180 dní</h2>
           <p class="sub">
-            Filtruj hity, propadáky nebo cenzurované TikToky a proklikni se přímo na původní příspěvek.
+            Filtruj hity, propadáky nebo TikTok cenzuru a proklikni se přímo na původní příspěvek.
           </p>
         </div>
         <div class="filter-row">
