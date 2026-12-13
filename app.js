@@ -854,59 +854,22 @@
   /* 12. YOUTUBE TRANSCRIPT DOWNLOADER & CLIP GENERATOR */
   const CF = window.ClipFinder;
   if (CF) {
+    const TRANSCRIPT_WORKER_URL = 'https://mnb-transcript.jakubrasken.workers.dev';
     const ytInput = document.getElementById('ytUrlInput');
     const ytBtn = document.getElementById('ytAnalyzeBtn');
-    const epSelect = document.getElementById('epSelect');
-    const genExtra = document.getElementById('genExtra');
     const genStatus = document.getElementById('genStatus');
     const genToolbar = document.getElementById('genToolbar');
     const genEpTitle = document.getElementById('genEpTitle');
     const genEpMeta = document.getElementById('genEpMeta');
     const genResults = document.getElementById('genResults');
-    const srtFileInput = document.getElementById('srtFileInput');
-    const rawTranscriptInput = document.getElementById('rawTranscriptInput');
-    const parseRawBtn = document.getElementById('parseRawBtn');
-    const supadataInput = document.getElementById('supadataKey');
-    const geminiInput = document.getElementById('geminiKey');
-    const saveApiBtn = document.getElementById('saveApiKeysBtn');
-    const apiSaveNote = document.getElementById('apiSaveNote');
     const copyBriefBtn = document.getElementById('copyBriefBtn');
     const dlSrtBtn = document.getElementById('dlSrtBtn');
     const dlTxtBtn = document.getElementById('dlTxtBtn');
-    const geminiUpgradeBtn = document.getElementById('geminiUpgradeBtn');
+    const genCloseBtn = document.getElementById('genCloseBtn');
 
     let currentEpisode = null;
     let currentClips = [];
     const activeTabs = {};
-
-    // Restore optional API keys from localStorage
-    try {
-      supadataInput.value = localStorage.getItem('mnb_supadata_key') || '';
-      geminiInput.value = localStorage.getItem('mnb_gemini_key') || '';
-    } catch (_) {}
-
-    saveApiBtn.addEventListener('click', () => {
-      try {
-        localStorage.setItem('mnb_supadata_key', supadataInput.value.trim());
-        localStorage.setItem('mnb_gemini_key', geminiInput.value.trim());
-        apiSaveNote.textContent = '✓ Uloženo v prohlížeči.';
-        setTimeout(() => { apiSaveNote.textContent = 'Klíče se nikam neodesílají, zůstávají jen v localStorage.'; }, 2600);
-      } catch (_) {}
-    });
-
-    // Populate 23-episode dropdown
-    fetch('episodes/index.json')
-      .then((r) => (r.ok ? r.json() : []))
-      .then((list) => {
-        list.forEach((ep) => {
-          const opt = document.createElement('option');
-          opt.value = ep.id;
-          const dt = ep.date ? `${parseInt(ep.date.slice(6, 8), 10)}. ${parseInt(ep.date.slice(4, 6), 10)}.` : '';
-          opt.textContent = `${dt ? dt + ' · ' : ''}${ep.title.slice(0, 48)}${ep.title.length > 48 ? '…' : ''}`;
-          epSelect.appendChild(opt);
-        });
-      })
-      .catch(() => {});
 
     const setStatus = (html, isErr = false) => {
       genStatus.innerHTML = html;
@@ -971,25 +934,21 @@
       currentClips = chosen;
 
       const mins = Math.round((episode.dur || 0) / 60);
-      genEpTitle.textContent = episode.title || 'Analyzovaný přepis';
+      genEpTitle.textContent = episode.title || 'YouTube epizoda';
       genEpMeta.textContent = `${sourceLabel} · ${mins ? mins + ' min · ' : ''}${episode.segs.length} časovaných řádků · vybráno ${chosen.length} nejsilnějších pasáží`;
       genToolbar.style.display = 'flex';
       setStatus('');
 
       if (!chosen.length) {
-        genResults.innerHTML = '<div class="gen-status is-err">V tomto přepisu se nenašla žádná dostatečně dlouhá pasáž (min. 17 s). Zkus delší přepis.</div>';
+        genResults.innerHTML = '<div class="gen-status is-err">V tomto přepisu se nenašla žádná dostatečně dlouhá pasáž (min. 12 s).</div>';
         return;
       }
 
       genResults.innerHTML = chosen
         .map((c, idx) => {
           const plat = activeTabs[idx] || 'fb';
-          const ytDirect = episode.id
-            ? `<a class="preset-btn" href="https://www.youtube.com/watch?v=${episode.id}&t=${Math.floor(c.start)}s" target="_blank" rel="noopener">YouTube ${CF.fmtTime(c.start)} ↗</a>`
-            : '';
-          const playBtn = episode.id
-            ? `<button type="button" class="preset-btn cr-play-btn" data-idx="${idx}">▶ Přehrát pasáž</button>`
-            : '';
+          const ytDirect = `<a class="preset-btn" href="https://www.youtube.com/watch?v=${episode.id}&t=${Math.floor(c.start)}s" target="_blank" rel="noopener">YouTube ${CF.fmtTime(c.start)} ↗</a>`;
+          const playBtn = `<button type="button" class="preset-btn cr-play-btn" data-idx="${idx}">▶ Přehrát pasáž</button>`;
           const safeBannerHtml = c.copy.bannerSafe
             ? `<div class="banner-mock"><small>Bezpečný banner (TikTok / FB-safe)</small><div class="banner-pill safe">${escHtml(c.copy.bannerSafe)}</div></div>`
             : '';
@@ -1088,8 +1047,6 @@
       }
     });
 
-    const TRANSCRIPT_WORKER_URL = 'https://mnb-transcript.jakubrasken.workers.dev';
-
     const loadEpisodeByUrl = async (rawInput) => {
       const vid = CF.extractVideoId(rawInput);
       if (!vid) {
@@ -1100,17 +1057,6 @@
       setStatus('Stahuji časovaný přepis z YouTube…');
 
       try {
-        // 1. Instant hit for pre-indexed channel archive (0 latency)
-        const localResp = await fetch(`episodes/${vid}.json`);
-        if (localResp.ok) {
-          const ep = await localResp.json();
-          const chosen = CF.findBestClips(ep, 6);
-          renderGeneratedClips(ep, chosen, 'Archiv epizod Miliony nebo Bankrot');
-          ytBtn.disabled = false;
-          return;
-        }
-
-        // 2. Dynamic live fetch via our Cloudflare Worker (auto-retries fast on transient YT edge 503, 0 API keys!)
         let workerErr = '';
         let workerTitle = '';
         const MAX_WORKER_TRIES = 8;
@@ -1140,60 +1086,15 @@
             }
             workerErr = wData?.error || `HTTP ${wResp.status}`;
             if (!(wResp.status === 503 || wData?.retryable)) {
-              break; // Definitive 404 (no captions exist on YouTube) -> don't retry
+              break;
             }
           } catch (err) {
-            workerErr = err?.message || 'Chyba spojení s Cloudflare Workerem';
+            workerErr = err?.message || 'Chyba spojení se serverem';
           }
         }
 
-        // 3. Optional backup: user-provided Supadata API key
-        let title = workerTitle || `YouTube video (${vid})`;
-        if (!workerTitle) {
-          try {
-            const oe = await fetch(`https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${vid}&format=json`);
-            if (oe.ok) {
-              const oed = await oe.json();
-              if (oed.title) title = oed.title;
-            }
-          } catch (_) {}
-        }
-
-        const sdKey = supadataInput.value.trim();
-        if (sdKey) {
-          setStatus(`Zkouším záložní Supadata API pro „${escHtml(title)}“…`);
-          const sdUrl = `https://api.supadata.ai/v1/youtube/transcript?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${vid}`)}&lang=cs`;
-          let sdResp = await fetch(sdUrl, { headers: { 'x-api-key': sdKey } });
-          if (!sdResp.ok) {
-            sdResp = await fetch(`https://api.supadata.ai/v1/youtube/transcript?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${vid}`)}`, {
-              headers: { 'x-api-key': sdKey },
-            });
-          }
-          if (sdResp.ok) {
-            const sdData = await sdResp.json();
-            const chunks = Array.isArray(sdData.content) ? sdData.content : [];
-            if (chunks.length) {
-              const segs = chunks.map((ch) => {
-                const s = (ch.offset || 0) / 1000;
-                const d = (ch.duration || 3500) / 1000;
-                return [Number(s.toFixed(1)), Number((s + d).toFixed(1)), ch.text || ''];
-              });
-              const dur = segs.length ? Math.round(segs[segs.length - 1][1]) : 0;
-              const ep = { id: vid, title, dur, segs };
-              const chosen = CF.findBestClips(ep, 6);
-              renderGeneratedClips(ep, chosen, 'Živě staženo (záložní Supadata API)');
-              ytBtn.disabled = false;
-              return;
-            }
-          }
-        }
-
-        // 4. Clean guided fallback (e.g. brand-new upload where YT hasn't generated captions yet, or captions disabled)
-        genExtra.open = true;
-        setStatus(
-          `U videa <strong>„${escHtml(title)}“</strong> se nepodařilo automaticky načíst titulky (${escHtml(workerErr)}). Pokud je video čerstvě nahrané nebo má vypnuté titulky, nahraj níže soubor <strong>.SRT / .VTT</strong> nebo vlož text z <a href="https://www.youtube.com/watch?v=${vid}" target="_blank" rel="noopener">YouTube ↗</a>.`,
-          true
-        );
+        const label = workerTitle ? `„${escHtml(workerTitle)}“` : `(${vid})`;
+        setStatus(`Pro video ${label} se nepodařilo načíst YouTube titulky (${escHtml(workerErr)}).`, true);
       } catch (err) {
         setStatus(`Nepodařilo se stáhnout přepis: ${escHtml(err.message)}`, true);
       } finally {
@@ -1211,40 +1112,15 @@
       if (!btn) return;
       const id = btn.dataset.ep;
       ytInput.value = `https://www.youtube.com/watch?v=${id}`;
-      epSelect.value = id;
       loadEpisodeByUrl(id);
     });
 
-    epSelect.addEventListener('change', () => {
-      if (!epSelect.value) return;
-      ytInput.value = `https://www.youtube.com/watch?v=${epSelect.value}`;
-      loadEpisodeByUrl(epSelect.value);
-    });
-
-    const analyzeManualText = (raw, label) => {
-      const segs = CF.parseTranscriptText(raw);
-      if (!segs.length) {
-        setStatus('Vložený text neobsahuje rozpoznatelný přepis.', true);
-        return;
-      }
-      const vid = CF.extractVideoId(ytInput.value);
-      const dur = segs[segs.length - 1][1] || 0;
-      const ep = { id: vid || '', title: label || (vid ? `YouTube video (${vid})` : 'Vlastní vložený přepis'), dur, segs };
-      const chosen = CF.findBestClips(ep, 6);
-      renderGeneratedClips(ep, chosen, label ? `Nahráno ze souboru (${label})` : 'Z vloženého přepisu');
-    };
-
-    parseRawBtn.addEventListener('click', () => analyzeManualText(rawTranscriptInput.value, ''));
-
-    srtFileInput.addEventListener('change', (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        rawTranscriptInput.value = String(reader.result || '').slice(0, 60000);
-        analyzeManualText(String(reader.result || ''), file.name);
-      };
-      reader.readAsText(file, 'utf-8');
+    genCloseBtn.addEventListener('click', () => {
+      currentEpisode = null;
+      currentClips = [];
+      genToolbar.style.display = 'none';
+      genResults.innerHTML = '';
+      setStatus('');
     });
 
     copyBriefBtn.addEventListener('click', () => {
@@ -1261,43 +1137,5 @@
       if (!currentEpisode) return;
       downloadFile(`${currentEpisode.id || 'prepis'}_prepis.txt`, CF.toTxt(currentEpisode.segs, currentEpisode.title));
     });
-
-    geminiUpgradeBtn.addEventListener('click', async () => {
-      if (!currentEpisode || !currentClips.length) return;
-      const gKey = geminiInput.value.trim();
-      if (!gKey) {
-        genExtra.open = true;
-        geminiInput.focus();
-        setStatus('Pro AI přepis bannerů a popisků vlož níže svůj Gemini API klíč (zdarma na aistudio.google.com) a klikni znovu.', true);
-        return;
-      }
-      const origTxt = geminiUpgradeBtn.textContent;
-      geminiUpgradeBtn.disabled = true;
-      geminiUpgradeBtn.textContent = 'Píšu texty přes Gemini…';
-      try {
-        const aiItems = await CF.upgradeWithGemini(gKey, currentEpisode, currentClips);
-        aiItems.forEach((item, i) => {
-          if (!currentClips[i]) return;
-          if (item.bannerStd) currentClips[i].copy.bannerStd = item.bannerStd;
-          currentClips[i].copy.bannerSafe = item.bannerSafe || currentClips[i].copy.bannerSafe;
-          if (item.fbCaption) currentClips[i].copy.fb.caption = item.fbCaption;
-          if (item.igCaption) currentClips[i].copy.ig.caption = item.igCaption;
-          if (item.igPinned) currentClips[i].copy.ig.pinned = item.igPinned;
-          if (item.ttCaption) currentClips[i].copy.tt.caption = item.ttCaption;
-          if (item.ytTitle) currentClips[i].copy.yt.title = item.ytTitle;
-          if (item.editNote) currentClips[i].editNote = item.editNote;
-        });
-        renderGeneratedClips(currentEpisode, currentClips, '✓ Texty vylepšeny přes Gemini 2.5 Flash');
-      } catch (err) {
-        setStatus(`Gemini AI chyba: ${escHtml(err.message)}`, true);
-      } finally {
-        geminiUpgradeBtn.disabled = false;
-        geminiUpgradeBtn.textContent = origTxt;
-      }
-    });
-
-    // Auto-load the brand-new Dec 12 episode immediately so Martin & the editor see live clip recommendations right away!
-    ytInput.value = 'https://www.youtube.com/watch?v=J0jAnR4UP_A';
-    loadEpisodeByUrl('J0jAnR4UP_A');
   }
 })();

@@ -1,8 +1,6 @@
 /* Generátor short-form klipů z YouTube odkazu — Miliony nebo Bankrot
-   - Okamžité načtení všech 23 pre-indexovaných epizod kanálu (episodes/<id>.json)
-   - Automatické živé stažení libovolného nového YouTube odkazu přes Cloudflare Worker (bez API klíče)
-   - Offline import .SRT / .VTT nebo copy-paste z YouTube „Zobrazit přepis“
-   - Dramaturgický scoring (kalibrováno na 180denním auditu 266 příspěvků) + volitelné vylepšení přes Gemini AI */
+   - Dynamické stahování přepisů přes Cloudflare Worker
+   - Dramaturgický scoring (kalibrováno na 180denním auditu 266 příspěvků) */
 
 (function (global) {
   'use strict';
@@ -50,74 +48,6 @@
       .replace(/\b(\w{2,})\s+\1\b/gi, '$1')
       .replace(/\s+/g, ' ')
       .trim();
-
-  /* Parse SRT, VTT, or native YouTube "Zobrazit přepis" copy-paste */
-  const parseTranscriptText = (raw) => {
-    const text = String(raw || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
-    if (!text) return [];
-    const segs = [];
-
-    if (/-->/.test(text)) {
-      const blocks = text.replace(/^WEBVTT[^\n]*\n*/i, '').split(/\n{2,}/);
-      const parseTs = (ts) => {
-        const parts = ts.trim().replace(',', '.').split(':').map(Number);
-        if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
-        if (parts.length === 2) return parts[0] * 60 + parts[1];
-        return 0;
-      };
-      for (const b of blocks) {
-        const lines = b.split('\n').map((l) => l.trim()).filter(Boolean);
-        const tsIdx = lines.findIndex((l) => l.includes('-->'));
-        if (tsIdx === -1) continue;
-        const [a, bTs] = lines[tsIdx].split('-->');
-        const body = cleanSegText(lines.slice(tsIdx + 1).join(' ').replace(/<[^>]+>/g, ''));
-        if (!body) continue;
-        const s = parseTs(a);
-        const e = parseTs((bTs || '').split(' ')[0]);
-        segs.push([Number(s.toFixed(1)), Number(Math.max(e, s + 1).toFixed(1)), body]);
-      }
-      return segs;
-    }
-
-    const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
-    const tsOnly = /^(\d{1,2}:)?\d{1,2}:\d{2}$/;
-    const tsInline = /^[\[(]?((?:\d{1,2}:)?\d{1,2}:\d{2})[\])]?\s+(.+)$/;
-    const toSec = (ts) => {
-      const p = ts.split(':').map(Number);
-      return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p[0] * 60 + p[1];
-    };
-
-    for (let i = 0; i < lines.length; i++) {
-      if (tsOnly.test(lines[i])) {
-        const s = toSec(lines[i]);
-        const bodyLines = [];
-        while (i + 1 < lines.length && !tsOnly.test(lines[i + 1]) && !tsInline.test(lines[i + 1])) {
-          bodyLines.push(lines[++i]);
-        }
-        const body = cleanSegText(bodyLines.join(' '));
-        if (body) segs.push([s, s + 4, body]);
-      } else {
-        const m = lines[i].match(tsInline);
-        if (m) {
-          const s = toSec(m[1]);
-          const body = cleanSegText(m[2]);
-          if (body) segs.push([s, s + 4, body]);
-        }
-      }
-    }
-
-    for (let i = 0; i < segs.length - 1; i++) {
-      segs[i][1] = Math.max(segs[i][0] + 1, Math.min(segs[i + 1][0], segs[i][0] + 8));
-    }
-    if (segs.length) return segs;
-
-    const words = text.split(/\s+/).filter(Boolean);
-    for (let i = 0; i < words.length; i += 12) {
-      const s = Number(((i / 12) * 3.5).toFixed(1));
-      segs.push([s, Number((s + 3.5).toFixed(1)), words.slice(i, i + 12).join(' ')]);
-    }
-    return segs;
-  };
 
   const normSeg = (seg) =>
     Array.isArray(seg)
@@ -484,53 +414,13 @@
     return lines.join('\n');
   };
 
-  const upgradeWithGemini = async (apiKey, episode, chosen) => {
-    const prompt = `Jsi šéfdramaturg a copywriter českého podcastu „Miliony nebo Bankrot“ (Čeněk Stýblo a Martin Kuchař).
-Na základě 180denního auditu 266 příspěvků víme:
-- Bílý banner v obraze (0–3 s) musí být krátký, ostrý, velkými písmeny, ideálně s tvrdým číslem v Kč/%/letech nebo binárním dilematem (max 55 znaků + 1 emoji).
-- Na TikToku a Facebooku jsou zakázaná slova v obraze: KRATOM (FB 113× pád, TT 53× pád), KOKAIN (TT 77× pád), KONOPÍ (FB pád), SEX/EROTICKÉ (TT/YT pád). Pokud pasáž obsahuje tato slova, vytvoř bezpečnou verzi banneru („BÍLÝ PRÁŠEK ❄️“, „ZELENÝ PRÁŠEK 🍵“ apod.).
-- Žádný anglický Title Case v českých titulcích! Přirozená čeština.
-- Facebook pohání komentářová debata a sdílení (vždy přidej provokativní otázku). TikTok NEmá zmiňovat YouTube. YouTube Shorts titulek musí obsahovat hlavní vyhledávací entitu (jméno/téma).
-
-Epizoda: "${episode.title}"
-Přepiš pro těchto ${chosen.length} vybraných pasáží bílý banner, případný bezpečný banner, popisky pro FB/IG/TT/YT a 1větnou střihovou radu (např. od kterého slova udělat cold-open).
-
-Vrať POUZE platný JSON pole o délce ${chosen.length} ve formátu:
-[{"bannerStd":"...","bannerSafe":null,"fbCaption":"...","igCaption":"...","igPinned":"...","ttCaption":"...","ytTitle":"...","editNote":"..."}]
-
-Pasáže:
-${chosen.map((c, i) => `${i + 1}. [${fmtTime(c.start)}-${fmtTime(c.end)}] ${c.text}`).join('\n\n')}`;
-
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const resp = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { responseMimeType: 'application/json', temperature: 0.6 },
-      }),
-    });
-    if (!resp.ok) {
-      const errTxt = await resp.text();
-      throw new Error(`Gemini API chyba (${resp.status}): ${errTxt.slice(0, 140)}`);
-    }
-    const data = await resp.json();
-    const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!raw) throw new Error('Gemini API nevrátilo text.');
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed) || !parsed.length) throw new Error('Neplatný JSON formát z Gemini.');
-    return parsed;
-  };
-
   const api = {
     extractVideoId,
     fmtTime,
-    parseTranscriptText,
     findBestClips,
     toSrt,
     toTxt,
     toEditorBrief,
-    upgradeWithGemini,
   };
 
   if (typeof module !== 'undefined' && module.exports) {

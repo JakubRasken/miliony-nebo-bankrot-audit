@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=7" />
 </head>
 <body>
   <main class="page">
@@ -25,7 +25,7 @@
 
       <h1>Co fungovalo za posledních 180 dní — a jak to opakovat</h1>
       <p class="lead">
-        Vyhodnocení všech 266 krátkých videí (71 unikátních klipů) z Facebooku, Instagram Reels, TikToku a YouTube Shorts. Reálné ukázky k přehrání, data po platformách a <a href="#generator">generátor klipů z YouTube odkazu ↓</a>.
+        Vyhodnocení všech 266 krátkých videí (71 unikátních klipů) z Facebooku, Instagram Reels, TikToku a YouTube Shorts — plus živý generátor short-form klipů z libovolného YouTube odkazu.
       </p>
 
       <div class="kpi-grid">
@@ -63,7 +63,46 @@
       </div>
     </section>
 
-    <!-- 1. 4SLOŽKOVÁ FORMULE (4 PLATFORMY) -->
+    <!-- 1. GENERÁTOR KLIPŮ Z YOUTUBE ODKAZU (NAHOŘE PRO STŘIHAČE) -->
+    <section class="section reveal" id="generator">
+      <h2>Generátor klipů z YouTube odkazu</h2>
+      <p class="sub">
+        Vlož link z YouTube — nástroj dynamicky stáhne přepis, najde nejsilnější pasáže podle 4složkové formule a vyhodí přesné časy střihu, bílý banner, titulky i popisky pro všechny 4 sítě.
+      </p>
+
+      <div class="card gen-card">
+        <div class="gen-input-row">
+          <input type="url" id="ytUrlInput" placeholder="Vlož link z YouTube (např. https://www.youtube.com/watch?v=J0jAnR4UP_A)" autocomplete="off" />
+          <button type="button" class="lime-btn" id="ytAnalyzeBtn">Stáhnout přepis a najít klipy</button>
+        </div>
+
+        <div class="gen-quick-row">
+          <span class="gen-quick-lbl">Vyzkoušet:</span>
+          <button type="button" class="preset-btn" data-ep="J0jAnR4UP_A">Migrace (12. 12.)</button>
+          <button type="button" class="preset-btn" data-ep="7a0gA7fAoLE">Polský zázrak</button>
+          <button type="button" class="preset-btn" data-ep="Vi-RnRcsQNs">6 podnikání co nevydělá</button>
+        </div>
+
+        <div class="gen-status" id="genStatus"></div>
+
+        <div class="gen-toolbar" id="genToolbar" style="display:none">
+          <div class="gen-ep-info">
+            <strong id="genEpTitle"></strong>
+            <span id="genEpMeta"></span>
+          </div>
+          <div class="gen-actions">
+            <button type="button" class="lime-btn sm" id="copyBriefBtn">Kopírovat zadání pro střihače</button>
+            <button type="button" class="preset-btn" id="dlSrtBtn">Stáhnout .SRT</button>
+            <button type="button" class="preset-btn" id="dlTxtBtn">Stáhnout .TXT</button>
+            <button type="button" class="preset-btn ghost" id="genCloseBtn">Zavřít</button>
+          </div>
+        </div>
+
+        <div class="gen-results" id="genResults"></div>
+      </div>
+    </section>
+
+    <!-- 2. 4SLOŽKOVÁ FORMULE (4 PLATFORMY) -->
     <section class="section reveal" id="formule">
       <div class="section-top">
         <div>
@@ -269,79 +308,6 @@
       </div>
     </section>
 
-    <!-- 7. AUTOMATICKÝ TRANSCRIPT DOWNLOADER & GENERÁTOR KLIPŮ Z YOUTUBE ODKAZU -->
-    <section class="section reveal" id="generator">
-      <h2>Generátor klipů z YouTube odkazu</h2>
-      <p class="sub">
-        Hoď sem jakýkoli link z YouTube (i z úplně nového dílu) — nástroj dynamicky stáhne časovaný přepis, najde 6 nejsilnějších pasáží podle 4složkové formule a vygeneruje přesné časy střihu, bílý banner, titulky i popisky pro všechny 4 platformy.
-      </p>
-
-      <div class="card gen-card">
-        <div class="gen-input-row">
-          <input type="url" id="ytUrlInput" placeholder="https://www.youtube.com/watch?v=J0jAnR4UP_A" autocomplete="off" />
-          <button type="button" class="lime-btn" id="ytAnalyzeBtn">Stáhnout přepis a najít klipy</button>
-        </div>
-
-        <div class="gen-quick-row">
-          <span class="gen-quick-lbl">Rychlý výběr:</span>
-          <button type="button" class="preset-btn" data-ep="J0jAnR4UP_A">Nový díl: Migrace (12. 12.)</button>
-          <button type="button" class="preset-btn" data-ep="7a0gA7fAoLE">Polský zázrak (141k)</button>
-          <button type="button" class="preset-btn" data-ep="Vi-RnRcsQNs">6 podnikání co nevydělá (114k)</button>
-          <button type="button" class="preset-btn" data-ep="TrNykJK4mxo">Kratom (51k)</button>
-          <select id="epSelect" class="ep-select" aria-label="Vybrat epizodu z archivu 23 dílů">
-            <option value="">Všech 23 epizod kanálu…</option>
-          </select>
-        </div>
-
-        <details class="gen-extra" id="genExtra">
-          <summary>Nezveřejněné video před uploadem (.SRT / .VTT) nebo volitelné Gemini AI</summary>
-          <div class="gen-extra-body">
-            <div class="gen-extra-col">
-              <div class="field-label">Ruční import přepisu (pro neveřejná videa ještě před vydáním)</div>
-              <div class="file-row">
-                <label class="preset-btn file-label">
-                  Nahrát .SRT / .VTT soubor
-                  <input type="file" id="srtFileInput" accept=".srt,.vtt,.txt" hidden />
-                </label>
-                <span class="h-row-sub">nebo z YouTube „Zobrazit přepis“ → Ctrl+C / Ctrl+V níže</span>
-              </div>
-              <textarea id="rawTranscriptInput" rows="4" placeholder="0:00&#10;Vložený přepis z YouTube nebo obsah .SRT souboru…"></textarea>
-              <button type="button" class="preset-btn" id="parseRawBtn">Analyzovat vložený přepis</button>
-            </div>
-
-            <div class="gen-extra-col">
-              <div class="field-label">Volitelné rozšíření (uloženo pouze v tvém prohlížeči)</div>
-              <label class="mini-field-lbl" for="geminiKey">Gemini API klíč (volitelné — přepíše bannery a popisky pomocí Gemini 2.5 Flash)</label>
-              <input type="password" id="geminiKey" placeholder="AIza… (volitelné, z aistudio.google.com)" />
-              <label class="mini-field-lbl" for="supadataKey">Záložní Supadata API klíč (není potřeba — automatické stahování už běží přes náš Cloudflare Worker)</label>
-              <input type="password" id="supadataKey" placeholder="sd_… (pouze volitelná záloha)" />
-              <div class="api-save-row">
-                <button type="button" class="preset-btn" id="saveApiKeysBtn">Uložit klíče</button>
-                <span class="h-row-sub" id="apiSaveNote">Klíče se nikam neodesílají, zůstávají jen v localStorage.</span>
-              </div>
-            </div>
-          </div>
-        </details>
-
-        <div class="gen-status" id="genStatus"></div>
-
-        <div class="gen-toolbar" id="genToolbar" style="display:none">
-          <div class="gen-ep-info">
-            <strong id="genEpTitle"></strong>
-            <span id="genEpMeta"></span>
-          </div>
-          <div class="gen-actions">
-            <button type="button" class="lime-btn sm" id="copyBriefBtn">Kopírovat zadání pro střihače</button>
-            <button type="button" class="preset-btn" id="dlSrtBtn">Stáhnout .SRT</button>
-            <button type="button" class="preset-btn" id="dlTxtBtn">Stáhnout .TXT</button>
-            <button type="button" class="preset-btn ai-btn" id="geminiUpgradeBtn">Vylepšit přes Gemini AI</button>
-          </div>
-        </div>
-
-        <div class="gen-results" id="genResults"></div>
-      </div>
-    </section>
-
     <!-- 8. ŽIVÝ NÁSTROJ: KONTROLOR KLIPU (4 BODY + FB/TT/YT CENZURA) -->
     <section class="section reveal" id="kontrolor">
       <h2>Kontrolor klipu: hoď sem přepis a ověř 4 body</h2>
@@ -485,8 +451,8 @@
     </footer>
   </main>
 
-  <script src="data.js?v=6"></script>
-  <script src="clipfinder.js?v=6"></script>
-  <script src="app.js?v=6"></script>
+  <script src="data.js?v=7"></script>
+  <script src="clipfinder.js?v=7"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>
