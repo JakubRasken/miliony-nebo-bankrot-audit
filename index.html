@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Miliony nebo Bankrot — Audit 180 dní (4 platformy)</title>
-  <meta name="description" content="Dramaturgický audit 266 příspěvků (71 klipů) na Facebooku, Instagram Reels, TikToku a YouTube Shorts s audiovizuálními ukázkami, kontrolorem klipu a checklistem." />
+  <meta name="description" content="Dramaturgický audit 266 příspěvků (71 klipů) na Facebooku, Instagram Reels, TikToku a YouTube Shorts s audiovizuálními ukázkami a nástrojem pro střihače." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=7" />
+  <link rel="stylesheet" href="style.css?v=8" />
 </head>
 <body>
   <main class="page">
@@ -55,7 +55,7 @@
           <div class="strip-seg seg-yt" style="--w:9.2%"></div>
         </div>
         <div class="strip-legend">
-          <span><i class="dot dot-fb"></i>Facebook Reels <strong>5,40 mil.</strong> (49,9 % · 58 postů · strop 1,6 mil.)</span>
+          <span><i class="dot dot-fb"></i>Facebook Reels <strong>5,40 mil.</strong> (49,9 % · 58 postů)</span>
           <span><i class="dot dot-ig"></i>Instagram Reels <strong>2,74 mil.</strong> (25,4 % · 71 postů)</span>
           <span><i class="dot dot-tt"></i>TikTok <strong>1,67 mil.</strong> (15,5 % · 67 postů)</span>
           <span><i class="dot dot-yt"></i>YouTube Shorts <strong>0,99 mil.</strong> (9,2 % · 70 postů)</span>
@@ -63,42 +63,100 @@
       </div>
     </section>
 
-    <!-- 1. GENERÁTOR KLIPŮ Z YOUTUBE ODKAZU (NAHOŘE PRO STŘIHAČE) -->
+    <!-- 1. SPOJENÝ NÁSTROJ PRO STŘIHAČE: GENERÁTOR Z YOUTUBE + KONTROLOR KLIPU -->
     <section class="section reveal" id="generator">
-      <h2>Generátor klipů z YouTube odkazu</h2>
-      <p class="sub">
-        Vlož link z YouTube — nástroj dynamicky stáhne přepis, najde nejsilnější pasáže podle 4složkové formule a vyhodí přesné časy střihu, bílý banner, titulky i popisky pro všechny 4 sítě.
-      </p>
+      <div class="section-top">
+        <div>
+          <h2>Nástroj pro střihače</h2>
+          <p class="sub">
+            Vlož odkaz z YouTube pro automatický výběr klipů s časy a texty, nebo přepni na kontrolu vlastního banneru a přepisu podle 4složkové formule.
+          </p>
+        </div>
+        <div class="segmented" data-group="tool" role="tablist" aria-label="Režim nástroje">
+          <div class="seg-thumb"></div>
+          <button type="button" class="seg-btn active" data-mode="yt" role="tab" aria-selected="true">Z YouTube odkazu</button>
+          <button type="button" class="seg-btn" data-mode="check" role="tab" aria-selected="false">Kontrola vlastního klipu</button>
+        </div>
+      </div>
 
       <div class="card gen-card">
-        <div class="gen-input-row">
-          <input type="url" id="ytUrlInput" placeholder="Vlož link z YouTube (např. https://www.youtube.com/watch?v=J0jAnR4UP_A)" autocomplete="off" />
-          <button type="button" class="lime-btn" id="ytAnalyzeBtn">Stáhnout přepis a najít klipy</button>
-        </div>
-
-        <div class="gen-quick-row">
-          <span class="gen-quick-lbl">Vyzkoušet:</span>
-          <button type="button" class="preset-btn" data-ep="J0jAnR4UP_A">Migrace (12. 12.)</button>
-          <button type="button" class="preset-btn" data-ep="7a0gA7fAoLE">Polský zázrak</button>
-          <button type="button" class="preset-btn" data-ep="Vi-RnRcsQNs">6 podnikání co nevydělá</button>
-        </div>
-
-        <div class="gen-status" id="genStatus"></div>
-
-        <div class="gen-toolbar" id="genToolbar" style="display:none">
-          <div class="gen-ep-info">
-            <strong id="genEpTitle"></strong>
-            <span id="genEpMeta"></span>
+        <!-- REŽIM 1: GENERÁTOR Z YOUTUBE ODKAZU -->
+        <div id="toolPanelYt">
+          <div class="gen-input-row">
+            <input type="url" id="ytUrlInput" placeholder="Vlož link z YouTube (např. https://www.youtube.com/watch?v=J0jAnR4UP_A)" autocomplete="off" />
+            <button type="button" class="lime-btn" id="ytAnalyzeBtn">Stáhnout přepis a najít klipy</button>
           </div>
-          <div class="gen-actions">
-            <button type="button" class="lime-btn sm" id="copyBriefBtn">Kopírovat zadání pro střihače</button>
-            <button type="button" class="preset-btn" id="dlSrtBtn">Stáhnout .SRT</button>
-            <button type="button" class="preset-btn" id="dlTxtBtn">Stáhnout .TXT</button>
-            <button type="button" class="preset-btn ghost" id="genCloseBtn">Zavřít</button>
+
+          <div class="gen-quick-row">
+            <span class="gen-quick-lbl">Vyzkoušet:</span>
+            <button type="button" class="preset-btn" data-ep="J0jAnR4UP_A">Migrace (12. 12.)</button>
+            <button type="button" class="preset-btn" data-ep="7a0gA7fAoLE">Polský zázrak</button>
+            <button type="button" class="preset-btn" data-ep="Vi-RnRcsQNs">6 podnikání co nevydělá</button>
           </div>
+
+          <div class="gen-status" id="genStatus"></div>
+
+          <div class="gen-toolbar" id="genToolbar" style="display:none">
+            <div class="gen-ep-info">
+              <strong id="genEpTitle"></strong>
+              <span id="genEpMeta"></span>
+            </div>
+            <div class="gen-actions">
+              <button type="button" class="lime-btn sm" id="copyBriefBtn">Kopírovat zadání pro střihače</button>
+              <button type="button" class="preset-btn" id="dlSrtBtn">Stáhnout .SRT</button>
+              <button type="button" class="preset-btn" id="dlTxtBtn">Stáhnout .TXT</button>
+              <button type="button" class="preset-btn ghost" id="genCloseBtn">Zavřít</button>
+            </div>
+          </div>
+
+          <div class="gen-results" id="genResults"></div>
         </div>
 
-        <div class="gen-results" id="genResults"></div>
+        <!-- REŽIM 2: KONTROLOR VLASTNÍHO KLIPU (4 BODY + CENZURA) -->
+        <div id="toolPanelCheck" style="display:none">
+          <div class="preset-bar">
+            <span>Vzorky:</span>
+            <button type="button" class="preset-btn" data-preset="hit40">#40 Kokain (FB hit · TT pozor)</button>
+            <button type="button" class="preset-btn" data-preset="hit26">#26 100M / 70 let (4/4)</button>
+            <button type="button" class="preset-btn" data-preset="hit69">#69 Kratom (FB/TT blok)</button>
+            <button type="button" class="preset-btn" data-preset="bad66">#66 Ping Pong (0/4)</button>
+            <button type="button" class="preset-btn ghost" data-preset="clear">Vyčistit</button>
+          </div>
+
+          <div class="analyzer-grid">
+            <div class="analyzer-inputs">
+              <label class="field-label" for="anBanner">Bílý banner v obraze (0–3 s)</label>
+              <input type="text" id="anBanner" placeholder="Např. MÁŠ 100 MILIONŮ. ALE JE TI 70. 🤯" />
+
+              <label class="field-label" for="anText">Přepis nebo text klipu (co zazní v audiu)</label>
+              <textarea id="anText" rows="6" placeholder="Vlož doslovný přepis nebo nápad na klip…"></textarea>
+
+              <div class="an-options">
+                <label class="toggle-chip">
+                  <input type="checkbox" id="anProp" />
+                  <span>Má fyzickou rekvizitu / fotku / PiP</span>
+                </label>
+                <label class="toggle-chip">
+                  <input type="checkbox" id="anEndcard" />
+                  <span>Obsahuje YouTube end-card</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="analyzer-output">
+              <div class="an-verdict" id="anVerdictBox">
+                <div class="an-score-pill" id="anScorePill">0 / 4</div>
+                <div class="an-verdict-text">
+                  <strong id="anVerdictTitle">Vlož text klipu ke kontrole</strong>
+                  <span id="anVerdictSub">Zobrazí se skóre 0/4 až 4/4, odhad délky a varování pro FB / TikTok / YT.</span>
+                </div>
+              </div>
+
+              <div class="an-checks" id="anChecks"></div>
+              <div class="an-alerts" id="anAlerts"></div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -172,7 +230,7 @@
           <p class="mini-note">Na IG je 1. klip epizody skoro 6× silnější než 2.–4. klip. Na Facebooku navíc <strong>top 10 klipů dělá 82,7 % všech zhlédnutí</strong> a spodní polovina jen <strong>1,6 %</strong>.</p>
           <div class="order-bars" id="orderBars"></div>
           <div class="callout-line">
-            Místo povinných 4 klipů raději <strong>2 špičkové z nové epizody</strong> + 1 silný re-edit z archivu (např. Polsko 141 tis. a 6 podnikání 114 tis.).
+            Místo povinných 4 klipů raději <strong>2 špičkové z nové epizody</strong> + 1 silný re-edit z archivu.
           </div>
         </div>
       </div>
@@ -211,23 +269,23 @@
       <div class="split-2">
         <div class="card">
           <div class="card-title">Cenzura v obraze: TikTok (25× pád) i Facebook kratom (113× pád)</div>
-          <p class="mini-note">Nestačí cenzurovat jen popisek. V obraze zůstává vypálený <strong>KOKAIN / KRATOM</strong> a na konci <strong>Celý díl na YouTube</strong> (jen samotný end-card sráží čistý TikTok z 26 500 na 12 600).</p>
+          <p class="mini-note">Nestačí cenzurovat jen popisek. V obraze zůstává vypálený <strong>KOKAIN / KRATOM</strong> a na konci <strong>Celý díl na YouTube</strong>, což ničí smyčku.</p>
           <div class="evidence-pair">
             <figure class="ev-frame ev-bad">
               <img src="media/ev_tt_ocr.jpg" alt="Skutečný snímek z TikToku #41 s vypáleným slovem KOKAIN" loading="lazy" />
-              <figcaption>Render nahraný na TikTok (#41): vypálený <strong>KOKAIN</strong> → 1,9 tis. (IG 134 tis., FB 134 tis.)</figcaption>
+              <figcaption>TikTok (#41): vypálený <strong>KOKAIN</strong> → 1,9 tis. (IG i FB 134 tis.)</figcaption>
             </figure>
             <figure class="ev-frame ev-bad">
               <img src="media/ev_tt_endcard.jpg" alt="Skutečný rozmazaný YouTube end-card na konci TikToku #41" loading="lazy" />
-              <figcaption>Konec videa: <strong>Celý díl na YouTube</strong> + <strong>KOKAINOVÁ REPUBLIKA</strong> ničí smyčku na TT</figcaption>
+              <figcaption>Konec videa: <strong>Celý díl na YouTube</strong> sráží dosah na TikToku o polovinu</figcaption>
             </figure>
           </div>
           <div class="tt-drop-list compact" id="ttDropList"></div>
         </div>
 
         <div class="card">
-          <div class="card-title">Obraz ve studiu + extrémní rozdíly Facebook vs. IG</div>
-          <p class="mini-note">Všechny 3 klipy s fyzickou rekvizitou (#33, #31, #70) výrazně porazily čisté mluvící hlavy. Na Facebooku navíc 40+ publikum miluje Ozempic, vlast a EET — ale ignoruje luxusní módu.</p>
+          <div class="card-title">Obraz ve studiu &amp; vliv YouTube end-cardu</div>
+          <p class="mini-note">Všechny 3 klipy s fyzickou rekvizitou (#33, #31, #70) výrazně porazily čisté mluvící hlavy. Jednobarevné tričko udrží titulky čitelné.</p>
           <div class="evidence-pair">
             <figure class="ev-frame ev-good">
               <img src="media/ev_pip_good.jpg" alt="Snímek z klipu #33 s fyzickými fotkami a PiP kartou" loading="lazy" />
@@ -235,24 +293,19 @@
             </figure>
             <figure class="ev-frame ev-bad">
               <img src="media/ev_shirt_bad.jpg" alt="Snímek z klipu #50 s potištěným tričkem pod titulky" loading="lazy" />
-              <figcaption><strong>✕ Nedělat (#50):</strong> Potištěné tričko přímo za titulky + stísněný banner → 1,5 tis. FB · 3,1 tis. IG</figcaption>
+              <figcaption><strong>✕ Nedělat (#50):</strong> Potištěné tričko za titulky + stísněný banner → 1,5 tis. FB · 3,1 tis. IG</figcaption>
             </figure>
           </div>
 
           <div class="endcard-compare">
             <div class="ec-row">
-              <div class="ec-meta"><span>TikTok bez YT end-cardu</span><strong>26 500</strong></div>
+              <div class="ec-meta"><span>TikTok bez YT end-cardu (medián)</span><strong>26 500</strong></div>
               <div class="bar-track"><div class="bar-fill fill-lime" data-width="100%"></div></div>
             </div>
             <div class="ec-row">
-              <div class="ec-meta"><span>TikTok s YT end-cardem</span><strong>12 600</strong></div>
+              <div class="ec-meta"><span>TikTok s YT end-cardem (medián)</span><strong>12 600</strong></div>
               <div class="bar-track"><div class="bar-fill fill-red" data-width="47.5%"></div></div>
             </div>
-          </div>
-
-          <div class="fb-contrast-box">
-            <div><strong>FB drtí oproti IG:</strong> #21 Ozempic (<strong>364k</strong> vs. 30k · 12×), #58 Vlast (<strong>381k</strong> vs. 42k · 9×), #27 Generace (<strong>883k</strong> vs. 100k · 9×), #63 Babiš/EET (<strong>68k</strong> vs. 11k · 6×).</div>
-            <div><strong>FB shoří oproti IG:</strong> #69 Kratom (<strong>580</strong> vs. 65k · 113×), #46 Hermès (<strong>1,1k</strong> vs. 56k · 51×), #47 Svetr 80k (<strong>829</strong> vs. 34k · 41×), #53 Konopí (<strong>4,2k</strong> vs. 62k · 15×).</div>
           </div>
         </div>
       </div>
@@ -269,137 +322,42 @@
         <article class="card p-card">
           <div class="p-head"><i class="dot dot-fb"></i><h3>Facebook Reels</h3><span class="p-share">49,9 % dosahu</span></div>
           <ul>
-            <li><strong>Publikum:</strong> 38–65+ let — řeší zdraví/hubnutí, rodinné dědictví, politiku/EET a obranu státu.</li>
-            <li><strong>Co vyhrává:</strong> Kokain ekonomika (#40 <strong>1,6 mil.</strong>), generace (#27 <strong>883 tis.</strong>), Ozempic série (<strong>618 tis.</strong>), vlast (#58 <strong>381 tis.</strong>), sex 60+ (#62 <strong>107 tis.</strong>), WWII historie (#30).</li>
-            <li><strong>Pozor:</strong> Totální blok na <strong>kratom (336–770 views!)</strong> a omezení konopí (#53) + nulový zájem o luxusní módu (#46–47).</li>
-            <li><strong>Spouštěč:</strong> Výhradně <strong>komentáře (+0,54) a sdílení (+0,54)</strong>, ideální délka 24–31 s + přímá otázka do debaty v popisku.</li>
+            <li><strong>Publikum (38–65+):</strong> Drtí zdraví/Ozempic (12× proti IG), rodinné generace (9×), vlast/obranu (9×) a politiku/EET (6×).</li>
+            <li><strong>Co nefunguje:</strong> Kratom (blok 113×), konopí (#53) a luxusní móda/hodinky (#46–47: 829–1,1 tis.).</li>
+            <li><strong>Spouštěč:</strong> Komentáře (+0,54) a sdílení (+0,54) · délka 24–31 s + přímá otázka do debaty v popisku.</li>
           </ul>
         </article>
 
         <article class="card p-card">
           <div class="p-head"><i class="dot dot-ig"></i><h3>Instagram Reels</h3><span class="p-share">25,4 % dosahu</span></div>
           <ul>
-            <li><strong>Publikum:</strong> 28–48 let, podnikatelé, manažeři a mladší rodiče.</li>
-            <li><strong>Co vyhrává:</strong> Ekonomické paradoxy (92 tis. med), česká &amp; rodičovská dilemata (#38 WhatsApp 70 tis.), luxusní byznys (#46 Hermès 56 tis.), fotky/rekvizity (#33).</li>
-            <li><strong>Technika:</strong> 20–35 s, klidné 2–4 střihy, velký 2řádkový banner, bez rozmazané YT karty.</li>
-            <li><strong>Spouštěč:</strong> Připnutý komentář s otázkou do 5 min (komentáře korelují +0,45).</li>
+            <li><strong>Publikum (28–48):</strong> Podnikatelé a mladší rodiče — vítězí ekonomické paradoxy, rodičovská dilemata i luxusní byznys.</li>
+            <li><strong>Technika:</strong> 20–35 s, klidné 2–4 střihy, velký 2řádkový banner, bez rozmazané YouTube karty.</li>
+            <li><strong>Spouštěč:</strong> Připnutý komentář s otázkou do 5 minut od vydání (komentáře korelují +0,45).</li>
           </ul>
         </article>
 
         <article class="card p-card">
           <div class="p-head"><i class="dot dot-tt"></i><h3>TikTok</h3><span class="p-share">15,5 % dosahu</span></div>
           <ul>
-            <li><strong>Publikum:</strong> 18–35 let, sdílení kámošům a uložení (nejvyšší medián 12,6 tis. a ER 1,63 %).</li>
-            <li><strong>Co vyhrává:</strong> Ekonomika v číslech, vztahy/seznamky/hubnutí (31 tis.), ostrý roast (#08 183 tis., #68 1 483 sdílení) a silný příběh (#53).</li>
-            <li><strong>Technika:</strong> 20–35 s (pod 17 s padá), <strong>nulová zmínka YouTube</strong>, TT-safe banner bez slov kokain/kratom/sex.</li>
-            <li><strong>Spouštěč:</strong> Komentáře (+0,61) a sdílení (+0,58) — video musí někdo chtít přeposlat.</li>
+            <li><strong>Publikum (18–35):</strong> Ekonomika v číslech, vztahy/hubnutí, ostrý roast (#08) a silný příběh — nejvyšší ER (1,63 %).</li>
+            <li><strong>Technika:</strong> 20–35 s (pod 17 s padá), <strong>nulová zmínka YouTube</strong>, bezpečný banner bez slov kokain/kratom/sex.</li>
+            <li><strong>Spouštěč:</strong> Komentáře (+0,61) a sdílení (+0,58) — klip musí někdo chtít přeposlat kamarádům.</li>
           </ul>
         </article>
 
         <article class="card p-card">
           <div class="p-head"><i class="dot dot-yt"></i><h3>YouTube Shorts</h3><span class="p-share">9,2 % dosahu</span></div>
           <ul>
-            <li><strong>Publikum:</strong> Studený feed — rozhoduje čistě retence a smyčka (ne lajky).</li>
-            <li><strong>Co vyhrává:</strong> Tvrdá česká ekonomika (<strong>80 % hit rate!</strong> #18 94 tis., #40 84 tis.) NEBO ultrakrátký 11–20s vtip/kvíz (#60 39 tis., #57 37 tis.).</li>
-            <li><strong>Technika:</strong> Vypípat vulgarity (#62/#63 spadly na 520–1 tis.), v titulku vždy hlavní jméno (Ozempic, Praha, Babiš).</li>
-            <li><strong>Konverze:</strong> Místo end-cardu nativní tlačítko <em>Související video</em> v YT Studiu.</li>
+            <li><strong>Studený feed:</strong> Rozhoduje čistě retence — funguje česká ekonomika (<strong>80 % hit rate</strong>) nebo krátký 11–20s kvíz.</li>
+            <li><strong>Technika:</strong> Vypípat vulgarity (0,15 s — #62/#63 jinak padají pod 1 tis.), v titulku vždy hlavní jméno.</li>
+            <li><strong>Konverze:</strong> Místo end-cardu nastavit v YT Studiu nativní tlačítko <em>Související video</em> na dlouhý díl.</li>
           </ul>
         </article>
       </div>
     </section>
 
-    <!-- 8. ŽIVÝ NÁSTROJ: KONTROLOR KLIPU (4 BODY + FB/TT/YT CENZURA) -->
-    <section class="section reveal" id="kontrolor">
-      <h2>Kontrolor klipu: hoď sem přepis a ověř 4 body</h2>
-      <p class="sub">
-        Vlož návrh banneru a přepis chystaného klipu (nebo vyzkoušej jeden z reálných vzorků). Nástroj vyhodnotí 4 body formule, odhadne stopáž, označí Facebook 40+ magnety i cenzurní rizika pro FB, TikTok a YouTube.
-      </p>
-
-      <div class="card analyzer-card">
-        <div class="preset-bar">
-          <span>Vyzkoušet na vzorku:</span>
-          <button class="preset-btn" data-preset="hit40">#40 Kokain (1,6M FB · TT pozor)</button>
-          <button class="preset-btn" data-preset="hit26">#26 100M / 70 let (879k · 4/4)</button>
-          <button class="preset-btn" data-preset="hit69">#69 Kratom (65k IG · FB/TT blok)</button>
-          <button class="preset-btn" data-preset="bad42">#42 Banány (slabý rozběh)</button>
-          <button class="preset-btn" data-preset="bad66">#66 Ping Pong (0/4 STOP)</button>
-          <button class="preset-btn ghost" data-preset="clear">Vyčistit</button>
-        </div>
-
-        <div class="analyzer-grid">
-          <div class="analyzer-inputs">
-            <label class="field-label" for="anBanner">Bílý banner v obraze (0–3 s)</label>
-            <input type="text" id="anBanner" placeholder="Např. MÁŠ 100 MILIONŮ. ALE JE TI 70. 🤯" />
-
-            <label class="field-label" for="anText">Přepis nebo text klipu (co zazní v audiu)</label>
-            <textarea id="anText" rows="6" placeholder="Vlož doslovný přepis nebo nápad na klip…"></textarea>
-
-            <div class="an-options">
-              <label class="toggle-chip">
-                <input type="checkbox" id="anProp" />
-                <span>Má fyzickou rekvizitu / fotku / PiP</span>
-              </label>
-              <label class="toggle-chip">
-                <input type="checkbox" id="anEndcard" />
-                <span>Obsahuje YouTube end-card</span>
-              </label>
-            </div>
-          </div>
-
-          <div class="analyzer-output">
-            <div class="an-verdict" id="anVerdictBox">
-              <div class="an-score-pill" id="anScorePill">0 / 4</div>
-              <div class="an-verdict-text">
-                <strong id="anVerdictTitle">Vlož text klipu ke kontrole</strong>
-                <span id="anVerdictSub">Zobrazí se skóre 0/4 až 4/4, odhad délky a varování pro FB / TikTok / YT.</span>
-              </div>
-            </div>
-
-            <div class="an-checks" id="anChecks"></div>
-            <div class="an-alerts" id="anAlerts"></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 8. FUNKČNÍ CHECKLIST + 5 NÁVYKŮ PRO MARTINA VE STUDIU -->
-    <section class="section reveal" id="checklist">
-      <h2>Funkční checklist před vydáním + 5 návyků ve studiu</h2>
-      <p class="sub">
-        Odškrtávací seznam se ukládá v prohlížeči — ideální pro střihače těsně před exportem klipu na všechny 4 sítě.
-      </p>
-
-      <div class="split-2">
-        <div class="card">
-          <div class="cl-head">
-            <div class="card-title" style="margin:0">Předpublikační checklist</div>
-            <div class="cl-actions">
-              <span class="cl-counter" id="clCounter">0 / 10</span>
-              <button class="cl-reset" id="clReset" type="button">Reset</button>
-            </div>
-          </div>
-          <div class="bar-track cl-track"><div class="bar-fill fill-lime" id="clProgress"></div></div>
-          <div class="checklist-items" id="checklistItems"></div>
-        </div>
-
-        <div class="card studio-card">
-          <div class="card-title">5 návyků pro Martina a Čeňka ve studiu</div>
-          <ol class="habits">
-            <li><strong>Český převod:</strong> Každé velké číslo hned převést na průměrný plat (52 tis.), Plzeň, panelák nebo roky práce (#40 = 2,21 mil. celkem, #43 = 316 tis.).</li>
-            <li><strong>Druhá osoba:</strong> 2× za díl přepnout na <em>„Máš… / Představ si… / Šel bys…“</em> (#26 = 879 tis., #58 = 508 tis.).</li>
-            <li><strong>Oponovat místo přikyvovat:</strong> Když jeden řekne tezi, druhý ji zpochybní, vyhecuje nebo shodí suchým roastem (#08, #40).</li>
-            <li><strong>Jedna rekvizita nebo fotka:</strong> Vytištěné srovnání či produkt v ruce vyhrály vždy nad čistou mluvící hlavou (#33 = 237 tis. celkem).</li>
-            <li><strong>Jednobarevné tričko &amp; 0,5s pauza:</strong> Žádný potisk na hrudi pod titulky (#43–#53) a krátká pauza po pointě.</li>
-          </ol>
-
-          <div class="callout-line">
-            <strong>Rychlá výhra hned tento týden:</strong> (1) Pře-exportujte <code>#69</code> Kratom bez slova „kratom“ v obraze/popisku pro <strong>Facebook i TikTok</strong> (na IG už udělal 65 tis.) a <code>#40/#41/#49</code> v TT-safe verzi. (2) Vystřihněte ekonomické 4/4 pasáže z epizod <em>Polsko (141 tis.)</em> a <em>6 podnikání (114 tis.)</em>.
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 9. VŠECH 71 KLIPŮ (4 PLATFORMY) -->
+    <!-- 7. VŠECH 71 KLIPŮ (4 PLATFORMY) -->
     <section class="section reveal" id="databaze">
       <div class="section-top">
         <div>
@@ -451,8 +409,8 @@
     </footer>
   </main>
 
-  <script src="data.js?v=7"></script>
-  <script src="clipfinder.js?v=7"></script>
-  <script src="app.js?v=7"></script>
+  <script src="data.js?v=8"></script>
+  <script src="clipfinder.js?v=8"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>

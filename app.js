@@ -715,65 +715,7 @@
   anEndcard.checked = PRESETS.hit40.endcard;
   analyzeClip();
 
-  /* 10. PERSISTENT FUNCTIONAL CHECKLIST */
-  const CHECKLIST = [
-    'Klip prošel Kontrolorem na min. 3/4 (ideálně 4/4) — není to 4. výplňový klip epizody.',
-    'V 0–3 s je přímý start (žádné „Ale… / Proto… / Mimochodem…“ — případně přestřiženo cold-openem).',
-    'V obraze je čitelný 2řádkový bílý banner s konkrétním číslem nebo konfliktem.',
-    'Stopáž sedí (FB špička 24–31 s, IG/TT 20–35 s, YT Shorts klidně svižnějších 12–28 s).',
-    'Klidný střih (2–5 střihů) bez ADHD blikání; titulky nekolidují s potiskem trička.',
-    'Ostrý konec hned po pointě (0,2 s) — žádné useknutí uprostřed věty ani vyšumění.',
-    'TikTok export: BEZ rozmazaného YouTube end-cardu a BEZ zmínky „YouTube“ v obraze.',
-    'TikTok & Facebook export: slova kratom / konopí (FB+TT) a kokain / sex (TT) nahrazena v banneru i titulcích.',
-    'YouTube Shorts: vulgarity vypípané (0,15 s), v titulku hlavní jméno, nastaveno Související video.',
-    'Přirozená čeština bez Title Case + otázka do debaty v FB popisku a připnutý komentář na IG/TT.',
-  ];
-
-  const STORAGE_KEY = 'mnb_checklist_v2';
-  let checkedState = [];
-  try {
-    checkedState = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-  } catch (_) {
-    checkedState = [];
-  }
-  if (!Array.isArray(checkedState) || checkedState.length !== CHECKLIST.length) {
-    checkedState = CHECKLIST.map(() => false);
-  }
-
-  const clItemsEl = document.getElementById('checklistItems');
-  const clCounterEl = document.getElementById('clCounter');
-  const clProgressEl = document.getElementById('clProgress');
-
-  const renderChecklist = () => {
-    const done = checkedState.filter(Boolean).length;
-    clCounterEl.textContent = done === CHECKLIST.length ? `${done} / ${CHECKLIST.length} ✓ Hotovo` : `${done} / ${CHECKLIST.length}`;
-    clProgressEl.style.width = `${(done / CHECKLIST.length) * 100}%`;
-    clItemsEl.innerHTML = CHECKLIST.map(
-      (txt, i) => `
-      <label class="cl-item ${checkedState[i] ? 'is-done' : ''}">
-        <input type="checkbox" data-i="${i}" ${checkedState[i] ? 'checked' : ''} />
-        <span>${txt}</span>
-      </label>`
-    ).join('');
-  };
-
-  clItemsEl.addEventListener('change', (e) => {
-    if (e.target.type !== 'checkbox') return;
-    const i = parseInt(e.target.dataset.i, 10);
-    checkedState[i] = e.target.checked;
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(checkedState)); } catch (_) {}
-    renderChecklist();
-  });
-
-  document.getElementById('clReset').addEventListener('click', () => {
-    checkedState = CHECKLIST.map(() => false);
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(checkedState)); } catch (_) {}
-    renderChecklist();
-  });
-
-  renderChecklist();
-
-  /* 11. SEARCHABLE ALL-71 TABLE (4 PLATFORMS) */
+  /* 10. SEARCHABLE ALL-71 TABLE (4 PLATFORMS) */
   let activeFilter = 'top';
   let showAll = false;
   const tbody = document.getElementById('clipTableBody');
@@ -851,7 +793,31 @@
 
   renderTable();
 
-  /* 12. YOUTUBE TRANSCRIPT DOWNLOADER & CLIP GENERATOR */
+  /* 11. UNIFIED TOOL SWITCHER + YOUTUBE CLIP GENERATOR */
+  const toolSeg = document.querySelector('[data-group="tool"]');
+  const toolPanelYt = document.getElementById('toolPanelYt');
+  const toolPanelCheck = document.getElementById('toolPanelCheck');
+
+  const switchToolMode = (mode) => {
+    if (!toolSeg) return;
+    toolSeg.querySelectorAll('.seg-btn').forEach((b) => {
+      const isMatch = b.dataset.mode === mode;
+      b.classList.toggle('active', isMatch);
+      b.setAttribute('aria-selected', isMatch);
+    });
+    positionThumb(toolSeg);
+    toolPanelYt.style.display = mode === 'yt' ? 'block' : 'none';
+    toolPanelCheck.style.display = mode === 'check' ? 'block' : 'none';
+  };
+
+  if (toolSeg) {
+    toolSeg.addEventListener('click', (e) => {
+      const btn = e.target.closest('.seg-btn');
+      if (!btn) return;
+      switchToolMode(btn.dataset.mode);
+    });
+  }
+
   const CF = window.ClipFinder;
   if (CF) {
     const TRANSCRIPT_WORKER_URL = 'https://mnb-transcript.jakubrasken.workers.dev';
@@ -949,6 +915,7 @@
           const plat = activeTabs[idx] || 'fb';
           const ytDirect = `<a class="preset-btn" href="https://www.youtube.com/watch?v=${episode.id}&t=${Math.floor(c.start)}s" target="_blank" rel="noopener">YouTube ${CF.fmtTime(c.start)} ↗</a>`;
           const playBtn = `<button type="button" class="preset-btn cr-play-btn" data-idx="${idx}">▶ Přehrát pasáž</button>`;
+          const checkBtn = `<button type="button" class="preset-btn cr-check-btn" data-idx="${idx}">Upravit v kontroloru</button>`;
           const safeBannerHtml = c.copy.bannerSafe
             ? `<div class="banner-mock"><small>Bezpečný banner (TikTok / FB-safe)</small><div class="banner-pill safe">${escHtml(c.copy.bannerSafe)}</div></div>`
             : '';
@@ -963,7 +930,7 @@
                     ${c.tags.map((t) => `<span class="cr-tag ${t.cls}">${escHtml(t.lbl)}</span>`).join('')}
                   </div>
                 </div>
-                <div class="cr-right">${playBtn}${ytDirect}</div>
+                <div class="cr-right">${playBtn}${checkBtn}${ytDirect}</div>
               </div>
 
               <div class="cr-embed" id="crEmbed_${idx}" style="display:none"></div>
@@ -1023,6 +990,22 @@
               ? `${p.caption}\n\nPřipnutý komentář: ${p.pinned}`
               : p.caption;
         copyToClipboard(txt, copyBtn);
+        return;
+      }
+
+      const checkBtn = e.target.closest('.cr-check-btn');
+      if (checkBtn) {
+        const idx = parseInt(checkBtn.dataset.idx, 10);
+        const c = currentClips[idx];
+        if (c) {
+          anBanner.value = c.copy.bannerStd;
+          anText.value = c.text;
+          anProp.checked = false;
+          anEndcard.checked = false;
+          analyzeClip();
+          switchToolMode('check');
+          document.getElementById('generator')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
         return;
       }
 
