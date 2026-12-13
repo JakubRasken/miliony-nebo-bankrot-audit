@@ -850,4 +850,414 @@
   });
 
   renderTable();
+
+  /* 12. YOUTUBE TRANSCRIPT DOWNLOADER & CLIP GENERATOR */
+  const CF = window.ClipFinder;
+  if (CF) {
+    const ytInput = document.getElementById('ytUrlInput');
+    const ytBtn = document.getElementById('ytAnalyzeBtn');
+    const epSelect = document.getElementById('epSelect');
+    const genExtra = document.getElementById('genExtra');
+    const genStatus = document.getElementById('genStatus');
+    const genToolbar = document.getElementById('genToolbar');
+    const genEpTitle = document.getElementById('genEpTitle');
+    const genEpMeta = document.getElementById('genEpMeta');
+    const genResults = document.getElementById('genResults');
+    const srtFileInput = document.getElementById('srtFileInput');
+    const rawTranscriptInput = document.getElementById('rawTranscriptInput');
+    const parseRawBtn = document.getElementById('parseRawBtn');
+    const supadataInput = document.getElementById('supadataKey');
+    const geminiInput = document.getElementById('geminiKey');
+    const saveApiBtn = document.getElementById('saveApiKeysBtn');
+    const apiSaveNote = document.getElementById('apiSaveNote');
+    const copyBriefBtn = document.getElementById('copyBriefBtn');
+    const dlSrtBtn = document.getElementById('dlSrtBtn');
+    const dlTxtBtn = document.getElementById('dlTxtBtn');
+    const geminiUpgradeBtn = document.getElementById('geminiUpgradeBtn');
+
+    let currentEpisode = null;
+    let currentClips = [];
+    const activeTabs = {};
+
+    // Restore optional API keys from localStorage
+    try {
+      supadataInput.value = localStorage.getItem('mnb_supadata_key') || '';
+      geminiInput.value = localStorage.getItem('mnb_gemini_key') || '';
+    } catch (_) {}
+
+    saveApiBtn.addEventListener('click', () => {
+      try {
+        localStorage.setItem('mnb_supadata_key', supadataInput.value.trim());
+        localStorage.setItem('mnb_gemini_key', geminiInput.value.trim());
+        apiSaveNote.textContent = '✓ Uloženo v prohlížeči.';
+        setTimeout(() => { apiSaveNote.textContent = 'Klíče se nikam neodesílají, zůstávají jen v localStorage.'; }, 2600);
+      } catch (_) {}
+    });
+
+    // Populate 23-episode dropdown
+    fetch('episodes/index.json')
+      .then((r) => (r.ok ? r.json() : []))
+      .then((list) => {
+        list.forEach((ep) => {
+          const opt = document.createElement('option');
+          opt.value = ep.id;
+          const dt = ep.date ? `${parseInt(ep.date.slice(6, 8), 10)}. ${parseInt(ep.date.slice(4, 6), 10)}.` : '';
+          opt.textContent = `${dt ? dt + ' · ' : ''}${ep.title.slice(0, 48)}${ep.title.length > 48 ? '…' : ''}`;
+          epSelect.appendChild(opt);
+        });
+      })
+      .catch(() => {});
+
+    const setStatus = (html, isErr = false) => {
+      genStatus.innerHTML = html;
+      genStatus.className = 'gen-status' + (isErr ? ' is-err' : '');
+    };
+
+    const copyToClipboard = async (txt, btn) => {
+      try {
+        await navigator.clipboard.writeText(txt);
+        const orig = btn.textContent;
+        btn.textContent = '✓ Zkopírováno';
+        setTimeout(() => { btn.textContent = orig; }, 1800);
+      } catch (_) {
+        const ta = document.createElement('textarea');
+        ta.value = txt;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+    };
+
+    const downloadFile = (filename, content, mime = 'text/plain;charset=utf-8') => {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    };
+
+    const escHtml = (s) =>
+      String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+
+    const renderPlatBody = (clip, plat) => {
+      const p = clip.copy[plat];
+      if (!p) return '';
+      if (plat === 'yt') {
+        return `
+          <div class="cr-copy-content"><strong>Titulek Shorts:</strong>\n${escHtml(p.title)}\n\n<strong>Popis:</strong>\n${escHtml(p.caption)}</div>
+          <div class="cr-copy-meta">${escHtml(p.tip)}</div>`;
+      }
+      if (plat === 'ig') {
+        return `
+          <div class="cr-copy-content"><strong>Popisek:</strong>\n${escHtml(p.caption)}\n\n<strong>Připnutý komentář (do 5 min):</strong>\n${escHtml(p.pinned)}</div>
+          <div class="cr-copy-meta">${escHtml(p.tip)}</div>`;
+      }
+      return `
+        <div class="cr-copy-content"><strong>Popisek:</strong>\n${escHtml(p.caption)}</div>
+        <div class="cr-copy-meta">${escHtml(p.tip)}</div>`;
+    };
+
+    const renderGeneratedClips = (episode, chosen, sourceLabel) => {
+      currentEpisode = episode;
+      currentClips = chosen;
+
+      const mins = Math.round((episode.dur || 0) / 60);
+      genEpTitle.textContent = episode.title || 'Analyzovaný přepis';
+      genEpMeta.textContent = `${sourceLabel} · ${mins ? mins + ' min · ' : ''}${episode.segs.length} časovaných řádků · vybráno ${chosen.length} nejsilnějších pasáží`;
+      genToolbar.style.display = 'flex';
+      setStatus('');
+
+      if (!chosen.length) {
+        genResults.innerHTML = '<div class="gen-status is-err">V tomto přepisu se nenašla žádná dostatečně dlouhá pasáž (min. 17 s). Zkus delší přepis.</div>';
+        return;
+      }
+
+      genResults.innerHTML = chosen
+        .map((c, idx) => {
+          const plat = activeTabs[idx] || 'fb';
+          const ytDirect = episode.id
+            ? `<a class="preset-btn" href="https://www.youtube.com/watch?v=${episode.id}&t=${Math.floor(c.start)}s" target="_blank" rel="noopener">YouTube ${CF.fmtTime(c.start)} ↗</a>`
+            : '';
+          const playBtn = episode.id
+            ? `<button type="button" class="preset-btn cr-play-btn" data-idx="${idx}">▶ Přehrát pasáž</button>`
+            : '';
+          const safeBannerHtml = c.copy.bannerSafe
+            ? `<div class="banner-mock"><small>Bezpečný banner (TikTok / FB-safe)</small><div class="banner-pill safe">${escHtml(c.copy.bannerSafe)}</div></div>`
+            : '';
+          return `
+            <article class="clip-rec" data-idx="${idx}">
+              <div class="cr-head">
+                <div class="cr-left">
+                  <span class="cr-num">KLIP #${idx + 1}</span>
+                  <span class="cr-time">${CF.fmtTime(c.start)} – ${CF.fmtTime(c.end)} (${Math.round(c.dur)}\u00A0s)</span>
+                  <span class="t-badge b-${c.formula}">${c.formula}/4</span>
+                  <div class="cr-tags">
+                    ${c.tags.map((t) => `<span class="cr-tag ${t.cls}">${escHtml(t.lbl)}</span>`).join('')}
+                  </div>
+                </div>
+                <div class="cr-right">${playBtn}${ytDirect}</div>
+              </div>
+
+              <div class="cr-embed" id="crEmbed_${idx}" style="display:none"></div>
+
+              <div class="cr-banners">
+                <div class="banner-mock">
+                  <small>Bílý banner do obrazu (0–3 s · IG / YT / FB)</small>
+                  <div class="banner-pill">${escHtml(c.copy.bannerStd)}</div>
+                </div>
+                ${safeBannerHtml}
+              </div>
+
+              <div class="cr-copy-box">
+                <div class="cr-plat-tabs">
+                  <div class="cr-tabs-left">
+                    ${['fb', 'ig', 'tt', 'yt']
+                      .map((p) => {
+                        const names = { fb: 'Facebook', ig: 'Instagram', tt: 'TikTok', yt: 'YouTube Shorts' };
+                        return `<button type="button" class="cr-tab ${plat === p ? 'active' : ''}" data-idx="${idx}" data-plat="${p}">${names[p]}</button>`;
+                      })
+                      .join('')}
+                  </div>
+                  <button type="button" class="preset-btn cr-copy-plat" data-idx="${idx}">Kopírovat text</button>
+                </div>
+                <div class="cr-plat-body" id="crPlatBody_${idx}">${renderPlatBody(c, plat)}</div>
+              </div>
+
+              <div class="cr-quote">„${escHtml(c.text)}“</div>
+              <div class="cr-edit-note"><strong>Střih &amp; packaging:</strong> ${escHtml(c.editNote)}</div>
+            </article>`;
+        })
+        .join('');
+    };
+
+    genResults.addEventListener('click', (e) => {
+      const tab = e.target.closest('.cr-tab');
+      if (tab) {
+        const idx = parseInt(tab.dataset.idx, 10);
+        const plat = tab.dataset.plat;
+        activeTabs[idx] = plat;
+        const card = tab.closest('.clip-rec');
+        card.querySelectorAll('.cr-tab').forEach((b) => b.classList.toggle('active', b === tab));
+        card.querySelector(`#crPlatBody_${idx}`).innerHTML = renderPlatBody(currentClips[idx], plat);
+        return;
+      }
+
+      const copyBtn = e.target.closest('.cr-copy-plat');
+      if (copyBtn) {
+        const idx = parseInt(copyBtn.dataset.idx, 10);
+        const plat = activeTabs[idx] || 'fb';
+        const c = currentClips[idx];
+        const p = c.copy[plat];
+        const txt =
+          plat === 'yt'
+            ? `${p.title}\n\n${p.caption}`
+            : plat === 'ig'
+              ? `${p.caption}\n\nPřipnutý komentář: ${p.pinned}`
+              : p.caption;
+        copyToClipboard(txt, copyBtn);
+        return;
+      }
+
+      const playBtn = e.target.closest('.cr-play-btn');
+      if (playBtn && currentEpisode?.id) {
+        const idx = parseInt(playBtn.dataset.idx, 10);
+        const box = document.getElementById(`crEmbed_${idx}`);
+        const isOpen = box.style.display === 'block';
+        genResults.querySelectorAll('.cr-embed').forEach((el) => {
+          el.style.display = 'none';
+          el.innerHTML = '';
+        });
+        genResults.querySelectorAll('.cr-play-btn').forEach((b) => { b.textContent = '▶ Přehrát pasáž'; });
+        if (!isOpen) {
+          const c = currentClips[idx];
+          const s = Math.floor(c.start);
+          const en = Math.ceil(c.end);
+          box.innerHTML = `<iframe src="https://www.youtube.com/embed/${currentEpisode.id}?start=${s}&end=${en}&autoplay=1&rel=0" allow="autoplay; encrypted-media" allowfullscreen title="Náhled pasáže"></iframe>`;
+          box.style.display = 'block';
+          playBtn.textContent = '■ Zavřít náhled';
+        }
+      }
+    });
+
+    const loadEpisodeByUrl = async (rawInput) => {
+      const vid = CF.extractVideoId(rawInput);
+      if (!vid) {
+        setStatus('Vlož platný odkaz na YouTube video (např. https://www.youtube.com/watch?v=J0jAnR4UP_A).', true);
+        return;
+      }
+      ytBtn.disabled = true;
+      setStatus('Načítám časovaný přepis…');
+
+      try {
+        // 1. Try pre-indexed channel episode archive (instant, 0 API keys!)
+        const localResp = await fetch(`episodes/${vid}.json`);
+        if (localResp.ok) {
+          const ep = await localResp.json();
+          const chosen = CF.findBestClips(ep, 6);
+          renderGeneratedClips(ep, chosen, 'Archiv epizod Miliony nebo Bankrot');
+          ytBtn.disabled = false;
+          return;
+        }
+
+        // 2. Not in pre-indexed archive -> fetch real title via CORS-native YouTube oEmbed
+        let title = `YouTube video (${vid})`;
+        try {
+          const oe = await fetch(`https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${vid}&format=json`);
+          if (oe.ok) {
+            const oed = await oe.json();
+            if (oed.title) title = oed.title;
+          }
+        } catch (_) {}
+
+        // 3. If user configured a free Supadata API key -> fetch live timed transcript directly via CORS!
+        const sdKey = supadataInput.value.trim();
+        if (sdKey) {
+          setStatus(`Stahuji živý přepis pro „${escHtml(title)}“ přes Supadata API…`);
+          const sdUrl = `https://api.supadata.ai/v1/youtube/transcript?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${vid}`)}&lang=cs`;
+          let sdResp = await fetch(sdUrl, { headers: { 'x-api-key': sdKey } });
+          if (!sdResp.ok) {
+            sdResp = await fetch(`https://api.supadata.ai/v1/youtube/transcript?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${vid}`)}`, {
+              headers: { 'x-api-key': sdKey },
+            });
+          }
+          if (!sdResp.ok) {
+            throw new Error(`Supadata API vrátilo chybu ${sdResp.status} — zkontroluj klíč nebo limit.`);
+          }
+          const sdData = await sdResp.json();
+          const chunks = Array.isArray(sdData.content) ? sdData.content : [];
+          if (!chunks.length) throw new Error('Pro toto video nejsou na YouTube dostupné titulky.');
+          const segs = chunks.map((ch) => {
+            const s = (ch.offset || 0) / 1000;
+            const d = (ch.duration || 3500) / 1000;
+            return [Number(s.toFixed(1)), Number((s + d).toFixed(1)), ch.text || ''];
+          });
+          const dur = segs.length ? Math.round(segs[segs.length - 1][1]) : 0;
+          const ep = { id: vid, title, dur, segs };
+          const chosen = CF.findBestClips(ep, 6);
+          renderGeneratedClips(ep, chosen, 'Živě staženo přes Supadata API');
+          ytBtn.disabled = false;
+          return;
+        }
+
+        // 4. Clean guided fallback when video isn't cached yet & no Supadata key
+        genExtra.open = true;
+        setStatus(
+          `Rozpoznáno video <strong>„${escHtml(title)}“</strong>, ale ještě není v archivu 23 epizod. Máš 2 rychlé možnosti: (1) Otevři <a href="https://www.youtube.com/watch?v=${vid}" target="_blank" rel="noopener">video na YouTube ↗</a> → klikni na <strong>„Zobrazit přepis“</strong> → zkopíruj a vlož níže (zdarma), nebo (2) vlož bezplatný <strong>Supadata API klíč</strong> (100 YT přepisů/měs. zdarma) a příště to pojede na 1 klik.`,
+          true
+        );
+      } catch (err) {
+        setStatus(`Nepodařilo se stáhnout přepis: ${escHtml(err.message)}`, true);
+      } finally {
+        ytBtn.disabled = false;
+      }
+    };
+
+    ytBtn.addEventListener('click', () => loadEpisodeByUrl(ytInput.value));
+    ytInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') loadEpisodeByUrl(ytInput.value);
+    });
+
+    document.querySelector('.gen-quick-row').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-ep]');
+      if (!btn) return;
+      const id = btn.dataset.ep;
+      ytInput.value = `https://www.youtube.com/watch?v=${id}`;
+      epSelect.value = id;
+      loadEpisodeByUrl(id);
+    });
+
+    epSelect.addEventListener('change', () => {
+      if (!epSelect.value) return;
+      ytInput.value = `https://www.youtube.com/watch?v=${epSelect.value}`;
+      loadEpisodeByUrl(epSelect.value);
+    });
+
+    const analyzeManualText = (raw, label) => {
+      const segs = CF.parseTranscriptText(raw);
+      if (!segs.length) {
+        setStatus('Vložený text neobsahuje rozpoznatelný přepis.', true);
+        return;
+      }
+      const vid = CF.extractVideoId(ytInput.value);
+      const dur = segs[segs.length - 1][1] || 0;
+      const ep = { id: vid || '', title: label || (vid ? `YouTube video (${vid})` : 'Vlastní vložený přepis'), dur, segs };
+      const chosen = CF.findBestClips(ep, 6);
+      renderGeneratedClips(ep, chosen, label ? `Nahráno ze souboru (${label})` : 'Z vloženého přepisu');
+    };
+
+    parseRawBtn.addEventListener('click', () => analyzeManualText(rawTranscriptInput.value, ''));
+
+    srtFileInput.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        rawTranscriptInput.value = String(reader.result || '').slice(0, 60000);
+        analyzeManualText(String(reader.result || ''), file.name);
+      };
+      reader.readAsText(file, 'utf-8');
+    });
+
+    copyBriefBtn.addEventListener('click', () => {
+      if (!currentEpisode || !currentClips.length) return;
+      copyToClipboard(CF.toEditorBrief(currentEpisode, currentClips), copyBriefBtn);
+    });
+
+    dlSrtBtn.addEventListener('click', () => {
+      if (!currentEpisode) return;
+      downloadFile(`${currentEpisode.id || 'prepis'}.srt`, CF.toSrt(currentEpisode.segs), 'application/x-subrip;charset=utf-8');
+    });
+
+    dlTxtBtn.addEventListener('click', () => {
+      if (!currentEpisode) return;
+      downloadFile(`${currentEpisode.id || 'prepis'}_prepis.txt`, CF.toTxt(currentEpisode.segs, currentEpisode.title));
+    });
+
+    geminiUpgradeBtn.addEventListener('click', async () => {
+      if (!currentEpisode || !currentClips.length) return;
+      const gKey = geminiInput.value.trim();
+      if (!gKey) {
+        genExtra.open = true;
+        geminiInput.focus();
+        setStatus('Pro AI přepis bannerů a popisků vlož níže svůj Gemini API klíč (zdarma na aistudio.google.com) a klikni znovu.', true);
+        return;
+      }
+      const origTxt = geminiUpgradeBtn.textContent;
+      geminiUpgradeBtn.disabled = true;
+      geminiUpgradeBtn.textContent = 'Píšu texty přes Gemini…';
+      try {
+        const aiItems = await CF.upgradeWithGemini(gKey, currentEpisode, currentClips);
+        aiItems.forEach((item, i) => {
+          if (!currentClips[i]) return;
+          if (item.bannerStd) currentClips[i].copy.bannerStd = item.bannerStd;
+          currentClips[i].copy.bannerSafe = item.bannerSafe || currentClips[i].copy.bannerSafe;
+          if (item.fbCaption) currentClips[i].copy.fb.caption = item.fbCaption;
+          if (item.igCaption) currentClips[i].copy.ig.caption = item.igCaption;
+          if (item.igPinned) currentClips[i].copy.ig.pinned = item.igPinned;
+          if (item.ttCaption) currentClips[i].copy.tt.caption = item.ttCaption;
+          if (item.ytTitle) currentClips[i].copy.yt.title = item.ytTitle;
+          if (item.editNote) currentClips[i].editNote = item.editNote;
+        });
+        renderGeneratedClips(currentEpisode, currentClips, '✓ Texty vylepšeny přes Gemini 2.5 Flash');
+      } catch (err) {
+        setStatus(`Gemini AI chyba: ${escHtml(err.message)}`, true);
+      } finally {
+        geminiUpgradeBtn.disabled = false;
+        geminiUpgradeBtn.textContent = origTxt;
+      }
+    });
+
+    // Auto-load the brand-new Dec 12 episode immediately so Martin & the editor see live clip recommendations right away!
+    ytInput.value = 'https://www.youtube.com/watch?v=J0jAnR4UP_A';
+    loadEpisodeByUrl('J0jAnR4UP_A');
+  }
 })();
