@@ -273,7 +273,7 @@
     <section class="section reveal" id="generator">
       <h2>Generátor klipů z YouTube odkazu</h2>
       <p class="sub">
-        Hoď sem link z YouTube (nebo vyber díl níže) — nástroj načte časovaný přepis, najde 6 nejsilnějších pasáží podle 4složkové formule a vygeneruje přesné časy střihu, bílý banner, titulky i popisky pro všechny 4 platformy.
+        Hoď sem jakýkoli link z YouTube (i z úplně nového dílu) — nástroj dynamicky stáhne časovaný přepis, najde 6 nejsilnějších pasáží podle 4složkové formule a vygeneruje přesné časy střihu, bílý banner, titulky i popisky pro všechny 4 platformy.
       </p>
 
       <div class="card gen-card">
@@ -294,27 +294,27 @@
         </div>
 
         <details class="gen-extra" id="genExtra">
-          <summary>Nové / nezveřejněné video: nahrát .SRT / .VTT, vložit přepis z YouTube nebo přidat API klíč</summary>
+          <summary>Nezveřejněné video před uploadem (.SRT / .VTT) nebo volitelné Gemini AI</summary>
           <div class="gen-extra-body">
             <div class="gen-extra-col">
-              <div class="field-label">Přímý import přepisu (funguje i před vydáním na YouTube)</div>
+              <div class="field-label">Ruční import přepisu (pro neveřejná videa ještě před vydáním)</div>
               <div class="file-row">
                 <label class="preset-btn file-label">
                   Nahrát .SRT / .VTT soubor
                   <input type="file" id="srtFileInput" accept=".srt,.vtt,.txt" hidden />
                 </label>
-                <span class="h-row-sub">nebo na YouTube klikni na „Zobrazit přepis“ → Ctrl+C / Ctrl+V níže</span>
+                <span class="h-row-sub">nebo z YouTube „Zobrazit přepis“ → Ctrl+C / Ctrl+V níže</span>
               </div>
               <textarea id="rawTranscriptInput" rows="4" placeholder="0:00&#10;Vložený přepis z YouTube nebo obsah .SRT souboru…"></textarea>
               <button type="button" class="preset-btn" id="parseRawBtn">Analyzovat vložený přepis</button>
             </div>
 
             <div class="gen-extra-col">
-              <div class="field-label">Volitelné API klíče (uloženo pouze v tvém prohlížeči)</div>
-              <label class="mini-field-lbl" for="supadataKey">Supadata API klíč (zdarma 100 YT přepisů/měs. — živé stažení z jakéhokoliv nového linku)</label>
-              <input type="password" id="supadataKey" placeholder="sd_… (volitelné, z supadata.ai)" />
+              <div class="field-label">Volitelné rozšíření (uloženo pouze v tvém prohlížeči)</div>
               <label class="mini-field-lbl" for="geminiKey">Gemini API klíč (volitelné — přepíše bannery a popisky pomocí Gemini 2.5 Flash)</label>
               <input type="password" id="geminiKey" placeholder="AIza… (volitelné, z aistudio.google.com)" />
+              <label class="mini-field-lbl" for="supadataKey">Záložní Supadata API klíč (není potřeba — automatické stahování už běží přes náš Cloudflare Worker)</label>
+              <input type="password" id="supadataKey" placeholder="sd_… (pouze volitelná záloha)" />
               <div class="api-save-row">
                 <button type="button" class="preset-btn" id="saveApiKeysBtn">Uložit klíče</button>
                 <span class="h-row-sub" id="apiSaveNote">Klíče se nikam neodesílají, zůstávají jen v localStorage.</span>
@@ -485,8 +485,8 @@
     </footer>
   </main>
 
-  <script src="data.js"></script>
-  <script src="clipfinder.js"></script>
-  <script src="app.js"></script>
+  <script src="data.js?v=6"></script>
+  <script src="clipfinder.js?v=6"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

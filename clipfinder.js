@@ -1,6 +1,6 @@
 /* Generátor short-form klipů z YouTube odkazu — Miliony nebo Bankrot
    - Okamžité načtení všech 23 pre-indexovaných epizod kanálu (episodes/<id>.json)
-   - Živé stažení libovolného nového YT odkazu přes oEmbed + volitelný Supadata API klíč
+   - Automatické živé stažení libovolného nového YouTube odkazu přes Cloudflare Worker (bez API klíče)
    - Offline import .SRT / .VTT nebo copy-paste z YouTube „Zobrazit přepis“
    - Dramaturgický scoring (kalibrováno na 180denním auditu 266 příspěvků) + volitelné vylepšení přes Gemini AI */
 
@@ -119,15 +119,19 @@
     return segs;
   };
 
+  const normSeg = (seg) =>
+    Array.isArray(seg)
+      ? [Number(seg[0]) || 0, Number(seg[1]) || 0, String(seg[2] || '')]
+      : [Number(seg?.s) || 0, Number(seg?.e) || 0, String(seg?.t || '')];
+
   /* Build sentence-aligned units from timed segments */
   const buildSentences = (rawSegs) => {
     const out = [];
     let cur = null;
-    for (const seg of rawSegs) {
-      const s = Number(seg[0]);
-      const e = Number(seg[1]);
-      const hasTurn = />>/.test(seg[2]);
-      const t = cleanSegText(seg[2]);
+    for (const rawSeg of rawSegs) {
+      const [s, e, rawText] = normSeg(rawSeg);
+      const hasTurn = />>/.test(rawText);
+      const t = cleanSegText(rawText);
       if (!t) continue;
       const parts = t.split(/(?<=[.?!])\s+/).filter(Boolean);
       const totalChars = Math.max(1, parts.reduce((acc, p) => acc + p.length, 0));
@@ -298,134 +302,133 @@
     const minStart = totalDur > 600 ? 45 : 0;
     const maxEnd = totalDur > 600 ? totalDur - 55 : totalDur;
 
-    const candidates = [];
-    for (let i = 0; i < sents.length; i++) {
-      if (sents[i].s < minStart) continue;
-      // Require clean capitalized start (avoid mid-sentence fragment)
-      if (!/^[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ0-9„"]/.test(sents[i].t)) continue;
-      if (sents[i].t.split(/\s+/).length < 4) continue;
+    const collectCandidates = (relaxed) => {
+      const list = [];
+      for (let i = 0; i < sents.length; i++) {
+        if (sents[i].s < minStart) continue;
+        // Require clean capitalized start in strict mode (avoid mid-sentence fragment)
+        if (!relaxed && !/^[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ0-9„"]/.test(sents[i].t)) continue;
+        if (sents[i].t.split(/\s+/).length < (relaxed ? 2 : 4)) continue;
 
-      for (const targetDur of [22, 29]) {
-        let j = i;
-        while (j + 1 < sents.length && sents[j + 1].e - sents[i].s <= targetDur + 4 && sents[j + 1].e <= maxEnd) {
-          j++;
+        for (const targetDur of [22, 29]) {
+          let j = i;
+          while (j + 1 < sents.length && sents[j + 1].e - sents[i].s <= targetDur + 4 && sents[j + 1].e <= maxEnd) {
+            j++;
+          }
+          const dur = Number((sents[j].e - sents[i].s).toFixed(1));
+          if (dur < (relaxed ? 12 : 17) || dur > 36) continue;
+
+          const winSents = sents.slice(i, j + 1);
+          const text = winSents.map((x) => x.t).join(' ').replace(/\s+/g, ' ').trim();
+          const words = text.split(/\s+/).filter(Boolean);
+          if (words.length < (relaxed ? 18 : 40)) continue;
+          if (RX_SKIP_META.test(text)) continue;
+
+          const first4sText = winSents.filter((x) => x.s <= sents[i].s + 4.5).map((x) => x.t).join(' ');
+          const lastSent = winSents[winSents.length - 1].t;
+
+          const moneyNums = uniq(text.match(RX_MONEY_NUM) || []);
+          const unitNums = uniq(text.match(RX_UNIT_NUM) || []);
+          const wordNums = uniq(text.match(RX_WORD_MONEY) || []);
+          const nums = uniq([...moneyNums, ...unitNums, ...wordNums]).slice(0, 6);
+          const numInFirst4s =
+            RX_MONEY_NUM.test(first4sText) || RX_UNIT_NUM.test(first4sText) || RX_WORD_MONEY.test(first4sText);
+          RX_MONEY_NUM.lastIndex = 0; RX_UNIT_NUM.lastIndex = 0; RX_WORD_MONEY.lastIndex = 0;
+
+          const anchors = uniq(text.match(RX_CZ_ANCHOR) || []).slice(0, 6);
+          const secondP = uniq(text.match(RX_SECOND_PERSON) || []);
+          const contrasts = uniq(text.match(RX_CONTRAST) || []);
+          const questions = (text.match(/\?/g) || []).length;
+          const turns = winSents.reduce((a, b) => a + b.turns, 0);
+          const fillersCount = (text.match(RX_FILLERS) || []).length;
+          const fillerRatio = fillersCount / Math.max(1, words.length);
+          const weakStart = RX_WEAK_START.test(winSents[0].t);
+          const weakEnd = /(\.\.\.|…|a\s*$|že\s*$|protože\s*$|když\s*$|takže\s*$|jako\s*$|prostě\s*$)/i.test(lastSent);
+          const fbMagnet = RX_FB_MAGNET.test(text);
+          const luxury = RX_LUXURY.test(text);
+          const weakBanter = RX_WEAK_BANTER.test(text);
+
+          // Uncapped raw score -> calibrated discrimination!
+          let rawScore = 10;
+          rawScore += Math.min(moneyNums.length, 3) * 14;
+          rawScore += Math.min(unitNums.length + wordNums.length, 2) * 8;
+          if (numInFirst4s) rawScore += 14;
+          rawScore += Math.min(anchors.length, 3) * 7;
+          rawScore += Math.min(secondP.length, 2) * 8;
+          rawScore += Math.min(contrasts.length, 3) * 7;
+          rawScore += Math.min(questions, 2) * 6;
+          if (turns >= 1 && turns <= 4) rawScore += 6;
+          if (!weakStart) rawScore += 10;
+          else rawScore -= 10;
+          if (!weakEnd && /[.?!]$/.test(lastSent)) rawScore += 7;
+          else if (weakEnd) rawScore -= 10;
+          if (dur >= 21 && dur <= 31) rawScore += 6;
+          rawScore -= Math.round(fillerRatio * 140);
+          if (weakBanter) rawScore -= 24;
+          if (fbMagnet) rawScore += 5;
+          const wpm = (words.length / dur) * 60;
+          if (wpm >= 160 && wpm <= 255) rawScore += 4;
+
+          const f1 = !weakStart;
+          const f2 = nums.length > 0 || anchors.length >= 2;
+          const f3 = (secondP.length > 0 || contrasts.length > 0 || questions > 0) && !weakBanter;
+          const f4 = !weakEnd && dur >= 17 && dur <= 35;
+          const formula = [f1, f2, f3, f4].filter(Boolean).length;
+
+          const censors = [];
+          CENSOR_CHECKS.forEach((rule) => {
+            if (rule.rx.test(text)) censors.push(rule);
+            rule.rx.lastIndex = 0;
+          });
+
+          const tags = [];
+          if (moneyNums.length >= 1 && anchors.length >= 1) tags.push({ lbl: 'IG + YT ekonomika', cls: 'lime' });
+          if (fbMagnet) tags.push({ lbl: 'FB 40+ magnet', cls: 'fb' });
+          if (luxury) tags.push({ lbl: 'IG/TT (slabší na FB)', cls: 'muted' });
+          if (turns >= 1) tags.push({ lbl: 'Ping-pong dialog', cls: 'muted' });
+          if (censors.length) tags.push({ lbl: `Pozor: ${censors[0].key}`, cls: 'red' });
+
+          let editNote = `Cílit na 2–4 klidné střihy (${Math.round(dur)} s). `;
+          if (weakStart) editNote += 'Střihni cold-openem o 1–2 s později rovnou na jádro věty. ';
+          if (moneyNums.length >= 2) editNote += `Obsahuje srovnání (${moneyNums.slice(0, 2).join(' vs. ')}) — ideální na 3s PiP kartu jako u #33! `;
+          if (censors.length) editNote += censors[0].note;
+          else editNote += 'Utnout 0,2 s po pointě bez rozmazaného YouTube end-cardu.';
+
+          list.push({
+            start: sents[i].s,
+            end: sents[j].e,
+            dur,
+            rawScore,
+            formula,
+            text,
+            hook3s: first4sText,
+            sents: winSents,
+            nums,
+            anchors,
+            secondP,
+            contrasts,
+            censors,
+            tags,
+            editNote,
+            weakStart,
+          });
         }
-        const dur = Number((sents[j].e - sents[i].s).toFixed(1));
-        if (dur < 17 || dur > 35) continue;
-
-        const winSents = sents.slice(i, j + 1);
-        const text = winSents.map((x) => x.t).join(' ').replace(/\s+/g, ' ').trim();
-        const words = text.split(/\s+/).filter(Boolean);
-        if (words.length < 40) continue;
-        if (RX_SKIP_META.test(text)) continue;
-
-        const first4sText = winSents.filter((x) => x.s <= sents[i].s + 4.5).map((x) => x.t).join(' ');
-        const lastSent = winSents[winSents.length - 1].t;
-
-        const moneyNums = uniq(text.match(RX_MONEY_NUM) || []);
-        const unitNums = uniq(text.match(RX_UNIT_NUM) || []);
-        const wordNums = uniq(text.match(RX_WORD_MONEY) || []);
-        const nums = uniq([...moneyNums, ...unitNums, ...wordNums]).slice(0, 6);
-        const numInFirst4s =
-          RX_MONEY_NUM.test(first4sText) || RX_UNIT_NUM.test(first4sText) || RX_WORD_MONEY.test(first4sText);
-        RX_MONEY_NUM.lastIndex = 0; RX_UNIT_NUM.lastIndex = 0; RX_WORD_MONEY.lastIndex = 0;
-
-        const anchors = uniq(text.match(RX_CZ_ANCHOR) || []).slice(0, 6);
-        const secondP = uniq(text.match(RX_SECOND_PERSON) || []);
-        const contrasts = uniq(text.match(RX_CONTRAST) || []);
-        const questions = (text.match(/\?/g) || []).length;
-        const turns = winSents.reduce((a, b) => a + b.turns, 0);
-        const fillersCount = (text.match(RX_FILLERS) || []).length;
-        const fillerRatio = fillersCount / Math.max(1, words.length);
-        const weakStart = RX_WEAK_START.test(winSents[0].t);
-        const weakEnd = /(\.\.\.|…|a\s*$|že\s*$|protože\s*$|když\s*$|takže\s*$|jako\s*$|prostě\s*$)/i.test(lastSent);
-        const fbMagnet = RX_FB_MAGNET.test(text);
-        const luxury = RX_LUXURY.test(text);
-        const weakBanter = RX_WEAK_BANTER.test(text);
-
-        // Uncapped raw score -> calibrated discrimination!
-        let rawScore = 10;
-        // 1. Concrete money/percentage/unit numbers (strongest driver across all 4 platforms)
-        rawScore += Math.min(moneyNums.length, 3) * 14;
-        rawScore += Math.min(unitNums.length + wordNums.length, 2) * 8;
-        if (numInFirst4s) rawScore += 14;
-
-        // 2. Czech anchor
-        rawScore += Math.min(anchors.length, 3) * 7;
-
-        // 3. Tension, 2nd person, dilemma, contrast
-        rawScore += Math.min(secondP.length, 2) * 8;
-        rawScore += Math.min(contrasts.length, 3) * 7;
-        rawScore += Math.min(questions, 2) * 6;
-        if (turns >= 1 && turns <= 4) rawScore += 6;
-
-        // 4. Clean start, ending, duration sweet spot
-        if (!weakStart) rawScore += 10;
-        else rawScore -= 10;
-        if (!weakEnd && /[.?!]$/.test(lastSent)) rawScore += 7;
-        else if (weakEnd) rawScore -= 10;
-        if (dur >= 21 && dur <= 31) rawScore += 6;
-
-        // 5. Disfluency & banter penalties (separates crisp moments from rambling)
-        rawScore -= Math.round(fillerRatio * 140);
-        if (weakBanter) rawScore -= 24;
-        if (fbMagnet) rawScore += 5;
-        const wpm = (words.length / dur) * 60;
-        if (wpm >= 160 && wpm <= 255) rawScore += 4;
-
-        // Formula 0..4 count
-        const f1 = !weakStart;
-        const f2 = nums.length > 0 || anchors.length >= 2;
-        const f3 = (secondP.length > 0 || contrasts.length > 0 || questions > 0) && !weakBanter;
-        const f4 = !weakEnd && dur >= 17 && dur <= 35;
-        const formula = [f1, f2, f3, f4].filter(Boolean).length;
-
-        const censors = [];
-        CENSOR_CHECKS.forEach((rule) => {
-          if (rule.rx.test(text)) censors.push(rule);
-          rule.rx.lastIndex = 0;
-        });
-
-        const tags = [];
-        if (moneyNums.length >= 1 && anchors.length >= 1) tags.push({ lbl: 'IG + YT ekonomika', cls: 'lime' });
-        if (fbMagnet) tags.push({ lbl: 'FB 40+ magnet', cls: 'fb' });
-        if (luxury) tags.push({ lbl: 'IG/TT (slabší na FB)', cls: 'muted' });
-        if (turns >= 1) tags.push({ lbl: 'Ping-pong dialog', cls: 'muted' });
-        if (censors.length) tags.push({ lbl: `Pozor: ${censors[0].key}`, cls: 'red' });
-
-        let editNote = `Cílit na 2–4 klidné střihy (${Math.round(dur)} s). `;
-        if (weakStart) editNote += 'Střihni cold-openem o 1–2 s později rovnou na jádro věty. ';
-        if (moneyNums.length >= 2) editNote += `Obsahuje srovnání (${moneyNums.slice(0, 2).join(' vs. ')}) — ideální na 3s PiP kartu jako u #33! `;
-        if (censors.length) editNote += censors[0].note;
-        else editNote += 'Utnout 0,2 s po pointě bez rozmazaného YouTube end-cardu.';
-
-        candidates.push({
-          start: sents[i].s,
-          end: sents[j].e,
-          dur,
-          rawScore,
-          formula,
-          text,
-          hook3s: first4sText,
-          sents: winSents,
-          nums,
-          anchors,
-          secondP,
-          contrasts,
-          censors,
-          tags,
-          editNote,
-          weakStart,
-        });
       }
+      return list;
+    };
+
+    let candidates = collectCandidates(false);
+    if (candidates.length < 3) {
+      candidates = collectCandidates(true);
     }
 
     candidates.sort((a, b) => b.rawScore - a.rawScore);
+    const minSpacing = totalDur < 300 ? 25 : 85;
     const chosen = [];
     for (const cand of candidates) {
       if (chosen.length >= maxClips) break;
       const overlaps = chosen.some(
-        (c) => Math.abs(c.start - cand.start) < 85 || (cand.start < c.end + 25 && cand.end > c.start - 25)
+        (c) => Math.abs(c.start - cand.start) < minSpacing || (cand.start < c.end + 15 && cand.end > c.start - 15)
       );
       if (!overlaps) {
         // Normalize display score cleanly to 62–98 range relative to top score
@@ -440,12 +443,20 @@
 
   const toSrt = (segs) =>
     segs
-      .map((seg, i) => `${i + 1}\n${fmtSrtTime(seg[0])} --> ${fmtSrtTime(seg[1])}\n${cleanSegText(seg[2])}\n`)
+      .map((rawSeg, i) => {
+        const [s, e, t] = normSeg(rawSeg);
+        return `${i + 1}\n${fmtSrtTime(s)} --> ${fmtSrtTime(e)}\n${cleanSegText(t)}\n`;
+      })
       .join('\n');
 
   const toTxt = (segs, title) =>
     `${title || 'Přepis epizody'}\n${'='.repeat(40)}\n\n` +
-    segs.map((seg) => `[${fmtTime(seg[0])}] ${cleanSegText(seg[2])}`).join('\n');
+    segs
+      .map((rawSeg) => {
+        const [s, , t] = normSeg(rawSeg);
+        return `[${fmtTime(s)}] ${cleanSegText(t)}`;
+      })
+      .join('\n');
 
   const toEditorBrief = (episode, chosen) => {
     const lines = [

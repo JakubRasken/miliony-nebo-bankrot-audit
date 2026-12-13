@@ -1088,6 +1088,8 @@
       }
     });
 
+    const TRANSCRIPT_WORKER_URL = 'https://mnb-transcript.jakubrasken.workers.dev';
+
     const loadEpisodeByUrl = async (rawInput) => {
       const vid = CF.extractVideoId(rawInput);
       if (!vid) {
@@ -1095,10 +1097,10 @@
         return;
       }
       ytBtn.disabled = true;
-      setStatus('Načítám časovaný přepis…');
+      setStatus('Stahuji časovaný přepis z YouTube…');
 
       try {
-        // 1. Try pre-indexed channel episode archive (instant, 0 API keys!)
+        // 1. Instant hit for pre-indexed channel archive (0 latency)
         const localResp = await fetch(`episodes/${vid}.json`);
         if (localResp.ok) {
           const ep = await localResp.json();
@@ -1108,20 +1110,58 @@
           return;
         }
 
-        // 2. Not in pre-indexed archive -> fetch real title via CORS-native YouTube oEmbed
-        let title = `YouTube video (${vid})`;
-        try {
-          const oe = await fetch(`https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${vid}&format=json`);
-          if (oe.ok) {
-            const oed = await oe.json();
-            if (oed.title) title = oed.title;
+        // 2. Dynamic live fetch via our Cloudflare Worker (auto-retries fast on transient YT edge 503, 0 API keys!)
+        let workerErr = '';
+        let workerTitle = '';
+        const MAX_WORKER_TRIES = 8;
+        for (let attempt = 1; attempt <= MAX_WORKER_TRIES; attempt++) {
+          try {
+            if (attempt > 1) {
+              setStatus(`Stahuji časovaný přepis z YouTube… (pokus ${attempt}/${MAX_WORKER_TRIES})`);
+            }
+            const qs = attempt === 1 ? `v=${encodeURIComponent(vid)}` : `v=${encodeURIComponent(vid)}&r=${attempt}`;
+            const wResp = await fetch(`${TRANSCRIPT_WORKER_URL}/?${qs}`);
+            const wData = await wResp.json();
+            if (wData && wData.title) workerTitle = wData.title;
+            if (wResp.ok && Array.isArray(wData.segs) && wData.segs.length) {
+              const segs = wData.segs.map((seg) => (Array.isArray(seg) ? seg : [seg.s, seg.e, seg.t]));
+              const dur = wData.dur || (segs.length ? Math.round(segs[segs.length - 1][1]) : 0);
+              const ep = {
+                id: vid,
+                title: wData.title || `YouTube video (${vid})`,
+                dur,
+                segs,
+              };
+              const chosen = CF.findBestClips(ep, 6);
+              const langLbl = wData.lang ? `${wData.lang.toUpperCase()}${wData.kind === 'asr' ? ' auto' : ''}` : 'auto';
+              renderGeneratedClips(ep, chosen, `Živě staženo z YouTube (${langLbl})`);
+              ytBtn.disabled = false;
+              return;
+            }
+            workerErr = wData?.error || `HTTP ${wResp.status}`;
+            if (!(wResp.status === 503 || wData?.retryable)) {
+              break; // Definitive 404 (no captions exist on YouTube) -> don't retry
+            }
+          } catch (err) {
+            workerErr = err?.message || 'Chyba spojení s Cloudflare Workerem';
           }
-        } catch (_) {}
+        }
 
-        // 3. If user configured a free Supadata API key -> fetch live timed transcript directly via CORS!
+        // 3. Optional backup: user-provided Supadata API key
+        let title = workerTitle || `YouTube video (${vid})`;
+        if (!workerTitle) {
+          try {
+            const oe = await fetch(`https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${vid}&format=json`);
+            if (oe.ok) {
+              const oed = await oe.json();
+              if (oed.title) title = oed.title;
+            }
+          } catch (_) {}
+        }
+
         const sdKey = supadataInput.value.trim();
         if (sdKey) {
-          setStatus(`Stahuji živý přepis pro „${escHtml(title)}“ přes Supadata API…`);
+          setStatus(`Zkouším záložní Supadata API pro „${escHtml(title)}“…`);
           const sdUrl = `https://api.supadata.ai/v1/youtube/transcript?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${vid}`)}&lang=cs`;
           let sdResp = await fetch(sdUrl, { headers: { 'x-api-key': sdKey } });
           if (!sdResp.ok) {
@@ -1129,29 +1169,29 @@
               headers: { 'x-api-key': sdKey },
             });
           }
-          if (!sdResp.ok) {
-            throw new Error(`Supadata API vrátilo chybu ${sdResp.status} — zkontroluj klíč nebo limit.`);
+          if (sdResp.ok) {
+            const sdData = await sdResp.json();
+            const chunks = Array.isArray(sdData.content) ? sdData.content : [];
+            if (chunks.length) {
+              const segs = chunks.map((ch) => {
+                const s = (ch.offset || 0) / 1000;
+                const d = (ch.duration || 3500) / 1000;
+                return [Number(s.toFixed(1)), Number((s + d).toFixed(1)), ch.text || ''];
+              });
+              const dur = segs.length ? Math.round(segs[segs.length - 1][1]) : 0;
+              const ep = { id: vid, title, dur, segs };
+              const chosen = CF.findBestClips(ep, 6);
+              renderGeneratedClips(ep, chosen, 'Živě staženo (záložní Supadata API)');
+              ytBtn.disabled = false;
+              return;
+            }
           }
-          const sdData = await sdResp.json();
-          const chunks = Array.isArray(sdData.content) ? sdData.content : [];
-          if (!chunks.length) throw new Error('Pro toto video nejsou na YouTube dostupné titulky.');
-          const segs = chunks.map((ch) => {
-            const s = (ch.offset || 0) / 1000;
-            const d = (ch.duration || 3500) / 1000;
-            return [Number(s.toFixed(1)), Number((s + d).toFixed(1)), ch.text || ''];
-          });
-          const dur = segs.length ? Math.round(segs[segs.length - 1][1]) : 0;
-          const ep = { id: vid, title, dur, segs };
-          const chosen = CF.findBestClips(ep, 6);
-          renderGeneratedClips(ep, chosen, 'Živě staženo přes Supadata API');
-          ytBtn.disabled = false;
-          return;
         }
 
-        // 4. Clean guided fallback when video isn't cached yet & no Supadata key
+        // 4. Clean guided fallback (e.g. brand-new upload where YT hasn't generated captions yet, or captions disabled)
         genExtra.open = true;
         setStatus(
-          `Rozpoznáno video <strong>„${escHtml(title)}“</strong>, ale ještě není v archivu 23 epizod. Máš 2 rychlé možnosti: (1) Otevři <a href="https://www.youtube.com/watch?v=${vid}" target="_blank" rel="noopener">video na YouTube ↗</a> → klikni na <strong>„Zobrazit přepis“</strong> → zkopíruj a vlož níže (zdarma), nebo (2) vlož bezplatný <strong>Supadata API klíč</strong> (100 YT přepisů/měs. zdarma) a příště to pojede na 1 klik.`,
+          `U videa <strong>„${escHtml(title)}“</strong> se nepodařilo automaticky načíst titulky (${escHtml(workerErr)}). Pokud je video čerstvě nahrané nebo má vypnuté titulky, nahraj níže soubor <strong>.SRT / .VTT</strong> nebo vlož text z <a href="https://www.youtube.com/watch?v=${vid}" target="_blank" rel="noopener">YouTube ↗</a>.`,
           true
         );
       } catch (err) {
